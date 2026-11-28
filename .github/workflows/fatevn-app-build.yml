@@ -1,10 +1,11 @@
-name: Build FateVN Android app
+name: Build FateVN Android app with KiriKiri engine
 
 on:
   workflow_dispatch:
   push:
     paths:
       - "app/**"
+      - "engine/krkrsdl3"
       - "*.gradle.kts"
       - "gradle.properties"
       - ".github/workflows/fatevn-app-build.yml"
@@ -13,8 +14,10 @@ jobs:
   android-app:
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout FateVN
+      - name: Checkout FateVN and pinned engine submodule
         uses: actions/checkout@v4
+        with:
+          submodules: recursive
 
       - name: Set up JDK 17
         uses: actions/setup-java@v4
@@ -32,15 +35,30 @@ jobs:
         with:
           packages: platform-tools
 
-      - name: Install Android platform
-        run: sdkmanager "platforms;android-35" "build-tools;34.0.0"
+      - name: Install Android native build components
+        run: |
+          sdkmanager "platforms;android-35" "build-tools;34.0.0" "ndk;28.0.13004108" "cmake;3.31.1"
 
-      - name: Build FateVN prototype APK
+      - name: Set up vcpkg
+        shell: bash
+        run: |
+          git clone https://github.com/microsoft/vcpkg.git "$RUNNER_TEMP/vcpkg"
+          "$RUNNER_TEMP/vcpkg/bootstrap-vcpkg.sh" -disableMetrics
+          echo "VCPKG_ROOT=$RUNNER_TEMP/vcpkg" >> "$GITHUB_ENV"
+          echo "ANDROID_NDK_HOME=$ANDROID_SDK_ROOT/ndk/28.0.13004108" >> "$GITHUB_ENV"
+
+      - name: Install KiriKiri native dependencies
+        working-directory: engine/krkrsdl3
+        run: |
+          "$VCPKG_ROOT/vcpkg" install --triplet arm64-android --x-install-root="$GITHUB_WORKSPACE/engine/krkrsdl3/vcpkg_installed"
+
+      - name: Build FateVN with embedded KiriKiri engine
         run: gradle --no-daemon --max-workers=2 :app:assembleDebug
 
-      - name: Upload FateVN prototype APK
+      - name: Upload FateVN engine-enabled APK
         uses: actions/upload-artifact@v4
         with:
-          name: fatevn-french-prototype
+          name: fatevn-engine-alpha
           path: app/build/outputs/apk/debug/*.apk
           if-no-files-found: error
+}
