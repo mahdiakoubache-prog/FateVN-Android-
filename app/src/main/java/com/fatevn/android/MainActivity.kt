@@ -43,12 +43,12 @@ class MainActivity : Activity() {
             textSize = 30f
         }
         status = TextView(this).apply {
-            text = "Select your Realta Nua Ultimate game folder."
+            text = "Sélectionne le dossier de jeu de Realta Nua Ultimate."
             textSize = 16f
             setPadding(0, 18, 0, 18)
         }
         val choose = Button(this).apply {
-            text = "Choose game folder"
+            text = "Choisir le dossier du jeu"
             setOnClickListener { folderPicker.launch(null) }
         }
         details = TextView(this).apply {
@@ -79,11 +79,11 @@ class MainActivity : Activity() {
     private fun inspectFolder(uri: Uri) {
         val root = DocumentFile.fromTreeUri(this, uri)
         if (root == null || !root.isDirectory) {
-            status.text = "Could not open that folder."
+            status.text = "Impossible d'ouvrir ce dossier."
             return
         }
 
-        status.text = "Folder selected. Scanning files…"
+        status.text = "Dossier sélectionné. Analyse des fichiers…"
         val matches = mutableListOf<String>()
         var visited = 0
         val maxVisited = 20_000
@@ -109,15 +109,15 @@ class MainActivity : Activity() {
         walk(root, 0)
         val unique = matches.distinct().sorted()
         details.text = buildString {
-            append("Files inspected: $visited\n")
-            append("KiriKiri-related files found: ${unique.size}\n\n")
+            append("Fichiers analysés : $visited\n")
+            append("Fichiers liés à KiriKiri trouvés : ${unique.size}\n\n")
             if (unique.isEmpty()) {
-                append("No XP3/TJS/KS files found at this folder level or below.")
+                append("Aucun fichier XP3, TJS ou KS trouvé dans ce dossier ou ses sous-dossiers.")
             } else {
                 append(unique.take(100).joinToString("\n"))
-                if (unique.size > 100) append("\n…and ${unique.size - 100} more")
+                if (unique.size > 100) append("\n… et ${unique.size - 100} autres")
             }
-            append("\n\nNote: detecting archives does not mean the game can run yet. KiriKiri runtime integration is still pending.")
+            append("\n\nRemarque : la détection des archives ne garantit pas que le jeu puisse déjà être lancé. L'intégration du moteur KiriKiri est encore en cours.")
         }
     }
 }
