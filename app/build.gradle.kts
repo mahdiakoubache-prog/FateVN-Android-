@@ -4,7 +4,7 @@ plugins {
 }
 
 android {
-    namespace = "com.fatevn.android"
+    namespace = "org.tvp.krkrsdl3"
     compileSdk = 35
     ndkVersion = "28.0.13004108"
 
