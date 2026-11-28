@@ -1,6 +1,6 @@
 package com.fatevn.android
 
-import android.app.Activity
+import androidx.activity.ComponentActivity
 import android.content.Intent
 import android.graphics.Color
 import android.graphics.Typeface
@@ -16,7 +16,7 @@ import android.widget.TextView
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.documentfile.provider.DocumentFile
 
-class MainActivity : Activity() {
+class MainActivity : ComponentActivity() {
     private lateinit var status: TextView
     private lateinit var details: TextView
 
@@ -84,7 +84,7 @@ class MainActivity : Activity() {
         val gameCard = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             setPadding(dp(20), dp(18), dp(20), dp(18))
-            background = rounded(panel, 18)
+            setBackground(rounded(panel, 18))
         }
         val gameTag = TextView(this).apply {
             text = "JEU CIBLÉ"
@@ -111,7 +111,7 @@ class MainActivity : Activity() {
             textSize = 12f
             setTextColor(ivory)
             setPadding(dp(12), dp(10), dp(12), dp(10))
-            background = rounded(Color.rgb(32, 43, 62), 9)
+            setBackground(rounded(Color.rgb(32, 43, 62), 9))
         }
         val choose = Button(this).apply {
             text = "  CHOISIR LE DOSSIER DU JEU  "
@@ -119,7 +119,7 @@ class MainActivity : Activity() {
             textSize = 14f
             typeface = Typeface.DEFAULT_BOLD
             setTextColor(Color.WHITE)
-            background = rounded(accent, 10)
+            setBackground(rounded(accent, 10))
             setPadding(dp(12), dp(5), dp(12), dp(5))
             setOnClickListener { folderPicker.launch(null) }
         }
