@@ -6,6 +6,7 @@ on:
     paths:
       - "app/**"
       - "engine/krkrsdl3"
+      - ".gitmodules"
       - "*.gradle.kts"
       - "gradle.properties"
       - ".github/workflows/fatevn-app-build.yml"
