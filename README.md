@@ -4,26 +4,35 @@ An Android-first visual novel player prototype, initially targeting **Fate/stay 
 
 ## Current status
 
-This repository currently contains an Android Studio starter app, not a working KiriKiri emulator. The KiriKiri runtime still needs to be integrated and tested against a legally obtained copy of the game.
+This is an early Android Studio prototype. It is **not yet a working KiriKiri player** and no APK has been validated on a physical device.
 
-### Implemented in this starter
+### Implemented
 - Landscape orientation and immersive full-screen mode.
 - Android Storage Access Framework folder picker.
 - Persisted access to the selected game folder.
-- Basic recursive inventory of files, including XP3 archive detection.
+- Basic recursive inventory of XP3/TJS/KS files.
 
-### Not implemented yet
-- KiriKiri / krkrsdl3 runtime integration.
-- XP3 script execution.
+### Engine integration research
+The selected engine candidate is [krkrsdl3](https://github.com/krkrsdl3/krkrsdl3), with its Android build project in [krkrsdl3_build](https://github.com/krkrsdl3/krkrsdl3_build). The build project contains an Android application module and CMake/NDK build configuration; it is not currently packaged as a drop-in Android library.
+
+See [ENGINE_INTEGRATION.md](docs/ENGINE_INTEGRATION.md) for the pinned upstream revision, required integration work, and known unknowns.
+
+### Not implemented or verified yet
+- KiriKiri runtime integrated into this app.
+- XP3/TJS execution from the selected folder.
+- Fate/Realta Nua Ultimate compatibility.
 - HD patch compatibility.
-- Video and audio playback validation.
-- Tested APK release.
+- Opening/movie/audio playback validation.
+- A working APK or on-device performance test.
 
 ## Build
-Open this project in Android Studio (recent version with Android Gradle Plugin 8.7.3 support), allow Gradle sync, then build the `app` configuration.
+
+Open the project in Android Studio with Android Gradle Plugin 8.7.3 support and JDK 17. Allow Gradle sync, then build the `app` configuration. The engine itself is not part of this app build yet.
 
 ## Legal note
+
 Do not commit game archives, proprietary assets, executable game data, or copyrighted patch contents. Keep those files on your own device.
 
 ## Target device
-Initial testing target: Samsung Galaxy S23 FE (Exynos 2200, arm64).
+
+Initial test target: Samsung Galaxy S23 FE (Exynos 2200, arm64).
