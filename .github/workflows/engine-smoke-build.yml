@@ -34,6 +34,19 @@ jobs:
         run: |
           sdkmanager "platforms;android-35" "build-tools;34.0.0" "ndk;28.0.13004108" "cmake;3.31.1"
 
+      - name: Set up vcpkg
+        shell: bash
+        run: |
+          git clone https://github.com/microsoft/vcpkg.git "$RUNNER_TEMP/vcpkg"
+          "$RUNNER_TEMP/vcpkg/bootstrap-vcpkg.sh" -disableMetrics
+          echo "VCPKG_ROOT=$RUNNER_TEMP/vcpkg" >> "$GITHUB_ENV"
+          echo "ANDROID_NDK_HOME=$ANDROID_SDK_ROOT/ndk/28.0.13004108" >> "$GITHUB_ENV"
+
+      - name: Install native dependencies for Android
+        working-directory: engine
+        run: |
+          "$VCPKG_ROOT/vcpkg" install --triplet arm64-android --x-install-root="$GITHUB_WORKSPACE/engine/vcpkg_installed"
+
       - name: Build upstream engine APK (not FateVN)
         working-directory: engine/android
         run: |
