@@ -123,6 +123,18 @@ class MainActivity : ComponentActivity() {
             setPadding(dp(12), dp(5), dp(12), dp(5))
             setOnClickListener { folderPicker.launch(null) }
         }
+        val launchEngine = Button(this).apply {
+            text = "  OUVRIR LE MOTEUR KIRIKIRI  "
+            isAllCaps = false
+            textSize = 14f
+            typeface = Typeface.DEFAULT_BOLD
+            setTextColor(ivory)
+            setBackground(rounded(Color.rgb(48, 61, 83), 10))
+            setPadding(dp(12), dp(5), dp(12), dp(5))
+            setOnClickListener {
+                startActivity(Intent(this@MainActivity, org.tvp.krkrsdl3.MainActivity::class.java))
+            }
+        }
         gameCard.addView(gameTag)
         gameCard.addView(gameTitle)
         gameCard.addView(gameDescription)
@@ -130,6 +142,8 @@ class MainActivity : ComponentActivity() {
         gameCard.addView(status)
         gameCard.addView(space(12))
         gameCard.addView(choose)
+        gameCard.addView(space(8))
+        gameCard.addView(launchEngine)
 
         val infoTitle = TextView(this).apply {
             text = "ÉTAT DU PROJET"
@@ -140,7 +154,7 @@ class MainActivity : ComponentActivity() {
             setPadding(0, dp(18), 0, dp(8))
         }
         val info = TextView(this).apply {
-            text = "Interface française • Mode plein écran • Analyse des dossiers\n\nLe moteur KiriKiri n'est pas encore intégré à cette application. Le lancement du jeu, les vidéos et le patch HD restent à valider."
+            text = "Interface française • Mode plein écran • Analyse des dossiers\n\nMoteur KiriKiri SDL3 embarqué dans cette version alpha. Le lancement de Realta Nua Ultimate, les vidéos et le patch HD restent à tester sur appareil."
             textSize = 12f
             setTextColor(muted)
             setLineSpacing(dp(3).toFloat(), 1f)
@@ -209,7 +223,7 @@ class MainActivity : ComponentActivity() {
                 append(unique.take(100).joinToString("\n"))
                 if (unique.size > 100) append("\n… et ${unique.size - 100} autres fichiers")
             }
-            append("\n\nCette détection ne garantit pas encore que le jeu puisse être lancé. L'intégration du moteur est toujours en cours.")
+            append("\n\nLa détection des fichiers ne garantit pas leur compatibilité. Utilisez « Ouvrir le moteur KiriKiri » pour accéder au lanceur intégré.")
         }
     }
 
