@@ -198,17 +198,20 @@ class FateLauncherActivity : ComponentActivity() {
     }
 
     private fun launchGame(gameDir: File) {
-        val startup = File(gameDir, "startup.tjs")
-        val data = File(gameDir, "data.xp3")
-        val bootPath = when {
-            startup.isFile -> gameDir.absolutePath.trimEnd('/') + "/"
-            data.isFile -> data.absolutePath
-            else -> {
-                status.text = "Le dossier du jeu n'est plus accessible."
+        // Reuse the fork's own resolver so folder, data.xp3 and executable
+        // pairing follow exactly the same boot rules as its public launch API.
+        when (val resolved = GameResolver.resolve(gameDir.absolutePath, null)) {
+            is GameResolver.Result.Error -> {
+                status.text = "Impossible de lancer ce dossier : ${resolved.message}"
                 return
             }
+            is GameResolver.Result.Ok -> {
+                KR2Activity.setStartupPath(
+                    resolved.bootPath,
+                    resolved.executablePath
+                )
+            }
         }
-        KR2Activity.setStartupPath(bootPath, null)
         startActivity(Intent(this, MainActivity::class.java).apply {
             addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
         })
