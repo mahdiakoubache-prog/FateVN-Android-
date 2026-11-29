@@ -69,12 +69,12 @@ class ReaderTouchController(
             }
 
             override fun onFling(
-                start: MotionEvent,
-                end: MotionEvent,
+                start: MotionEvent?,
+                end: MotionEvent?,
                 velocityX: Float,
                 velocityY: Float
             ): Boolean {
-                if (scaleInProgress) return false
+                if (scaleInProgress || start == null || end == null) return false
                 val dx = end.x - start.x
                 val dy = end.y - start.y
                 if (abs(dx) < minSwipe || abs(dx) < abs(dy) * 1.25f ||
