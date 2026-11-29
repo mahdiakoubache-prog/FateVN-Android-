@@ -113,7 +113,7 @@ class MainActivity : ComponentActivity() {
             setPadding(0, dp(8), 0, dp(7))
         }
         val gameDescription = TextView(this).apply {
-            text = "Sélectionnez le dossier contenant les fichiers du jeu. FateVN vérifiera les archives et les scripts détectables."
+            text = "Choisissez le dossier du jeu une seule fois. FateVN détecte les archives et prépare automatiquement les patches compatibles."
             textSize = 13f
             setTextColor(muted)
             setLineSpacing(dp(3).toFloat(), 1f)
@@ -136,7 +136,7 @@ class MainActivity : ComponentActivity() {
             setOnClickListener { folderPicker.launch(null) }
         }
         val launchEngine = Button(this).apply {
-            text = "  OUVRIR LE MOTEUR KIRIKIRI  "
+            text = "  LANCER FATE/STAY NIGHT  "
             isAllCaps = false
             textSize = 14f
             typeface = Typeface.DEFAULT_BOLD
@@ -145,58 +145,6 @@ class MainActivity : ComponentActivity() {
             setPadding(dp(12), dp(5), dp(12), dp(5))
             setOnClickListener { openEngine() }
         }
-        val safeLaunch = Button(this).apply {
-            text = "  DIAGNOSTICER LES PATCHS  "
-            isAllCaps = false
-            textSize = 13f
-            typeface = Typeface.DEFAULT_BOLD
-            setTextColor(ivory)
-            setBackground(rounded(Color.rgb(75, 66, 55), 10))
-            setPadding(dp(12), dp(5), dp(12), dp(5))
-            setOnClickListener { showPatchCompatibilityDialog() }
-        }
-
-        val hdProfile = Button(this).apply {
-            text = "  PROFIL HD OPTIMISÉ  "
-            isAllCaps = false
-            textSize = 13f
-            typeface = Typeface.DEFAULT_BOLD
-            setTextColor(ivory)
-            setBackground(rounded(Color.rgb(62, 76, 91), 10))
-            setPadding(dp(12), dp(5), dp(12), dp(5))
-            setOnClickListener { applyRecommendedHdProfile() }
-        }
-
-        val verifyArchives = Button(this).apply {
-            text = "  VÉRIFIER L’INTÉGRITÉ DES ARCHIVES  "
-            isAllCaps = false
-            textSize = 13f
-            typeface = Typeface.DEFAULT_BOLD
-            setTextColor(ivory)
-            setBackground(rounded(Color.rgb(62, 76, 91), 10))
-            setPadding(dp(12), dp(5), dp(12), dp(5))
-            setOnClickListener { verifyPatchArchives(this) }
-        }
-        val exportReport = Button(this).apply {
-            text = "  EXPORTER LE RAPPORT DE COMPATIBILITÉ  "
-            isAllCaps = false
-            textSize = 13f
-            typeface = Typeface.DEFAULT_BOLD
-            setTextColor(ivory)
-            setBackground(rounded(Color.rgb(48, 61, 83), 10))
-            setPadding(dp(12), dp(5), dp(12), dp(5))
-            setOnClickListener { shareDiagnosticsReport() }
-        }
-        val restorePatches = Button(this).apply {
-            text = "  RESTAURER LES PATCHS  "
-            isAllCaps = false
-            textSize = 13f
-            typeface = Typeface.DEFAULT_BOLD
-            setTextColor(ivory)
-            setBackground(rounded(Color.rgb(48, 61, 83), 10))
-            setPadding(dp(12), dp(5), dp(12), dp(5))
-            setOnClickListener { restoreDisabledPatches() }
-        }
         gameCard.addView(gameTag)
         gameCard.addView(gameTitle)
         gameCard.addView(gameDescription)
@@ -204,18 +152,8 @@ class MainActivity : ComponentActivity() {
         gameCard.addView(status)
         gameCard.addView(space(12))
         gameCard.addView(choose)
-        gameCard.addView(space(8))
+        gameCard.addView(space(10))
         gameCard.addView(launchEngine)
-        gameCard.addView(space(8))
-        gameCard.addView(safeLaunch)
-        gameCard.addView(space(8))
-        gameCard.addView(hdProfile)
-        gameCard.addView(space(8))
-        gameCard.addView(restorePatches)
-        gameCard.addView(space(8))
-        gameCard.addView(verifyArchives)
-        gameCard.addView(space(8))
-        gameCard.addView(exportReport)
 
         val infoTitle = TextView(this).apply {
             text = "ÉTAT DU PROJET"
@@ -260,18 +198,6 @@ class MainActivity : ComponentActivity() {
         if (libraryPath.isNullOrBlank()) {
             status.text = "Sélectionne d’abord le dossier qui contient data.xp3."
             return
-        }
-        val gamePath = detectedGamePath
-        if (!gamePath.isNullOrBlank()) {
-            val activeHd = optionalPatchFiles(File(gamePath)).filter {
-                it.name.lowercase().startsWith("patch_hd")
-            }
-            if (activeHd.size > 1) {
-                status.text = "Plusieurs patchs HD sont actifs."
-                details.text = "Pour éviter les conflits, active une seule résolution avec PROFIL HD OPTIMISÉ avant d'ouvrir le moteur.\n\n" +
-                    activeHd.joinToString("\\n") { describePatch(it) }
-                return
-            }
         }
         getSharedPreferences("krkrsdl", MODE_PRIVATE)
             .edit()
