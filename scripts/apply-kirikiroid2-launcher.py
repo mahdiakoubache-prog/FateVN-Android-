@@ -100,14 +100,14 @@ def main() -> None:
     scene_text = main_scene.read_text(encoding="utf-8")
     helper_marker = "static void TVPRegisterFateVNPatchArchives("
     if helper_marker not in scene_text:
-        include_marker = "#include <cocos2d.h>\n"
-        if include_marker not in scene_text:
-            raise SystemExit("Could not locate MainScene.cpp include section")
-        scene_text = scene_text.replace(
-            include_marker,
-            include_marker + "#include <filesystem>\n",
-            1,
-        )
+        if "#include <filesystem>" not in scene_text:
+            if "#include <cocos2d.h>" not in scene_text:
+                raise SystemExit("Could not locate MainScene.cpp include section")
+            scene_text = scene_text.replace(
+                "#include <cocos2d.h>",
+                "#include <cocos2d.h>\n#include <filesystem>",
+                1,
+            )
         helper = r"""
 static void TVPRegisterFateVNPatchArchives(const std::string &launchPath) {
     namespace fs = std::filesystem;
