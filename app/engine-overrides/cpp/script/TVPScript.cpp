@@ -1076,69 +1076,135 @@ static void TVPMountFateVNPatchArchives()
 
     std::vector<ttstr> archives;
     ttstr localProjectDir = TVPGetLocallyAccessibleName(TVPProjectDir);
-    if (!localProjectDir.IsEmpty())
+    if (localProjectDir.IsEmpty())
     {
-        TVPGetLocalFileListAt(localProjectDir,
-            [&](const ttstr& filename, tTVPLocalFileInfo* info)
-            {
-                if (info && (info->Mode & S_IFREG) && TVPIsFateVNXp3Name(filename))
-                    archives.push_back(filename);
-            });
+        TVPAddLog(TJS_N("(error) FateVN XP3 resolver: project folder is not locally accessible: ") + TVPProjectDir);
+        return;
     }
-    std::sort(archives.begin(), archives.end(),
-        [](const ttstr& left, const ttstr& right)
+
+    TVPGetLocalFileListAt(localProjectDir,
+        [&](const ttstr& filename, tTVPLocalFileInfo* info)
         {
+            if (info && (info->Mode & S_IFREG) && TVPIsFateVNXp3Name(filename))
+                archives.push_back(filename);
+        });
+
+    auto priority = [](const ttstr& filename) -> int
+    {
+        const std::string name = TVPFateVNLowerName(filename);
+        static const char* const baseArchives[] = {
+            "bgimage.xp3", "bgm.xp3", "etc.xp3", "fgimage.xp3",
+            "image.xp3", "rule.xp3", "sound.xp3", "video.xp3", "voice.xp3"
+        };
+        for (const char* base : baseArchives)
+            if (name == base) return 10;
+        if (name.rfind("patch_hd", 0) == 0) return 30;
+        if (name.rfind("patch_lang_", 0) == 0) return 40;
+        return 20;
+    };
+
+    std::sort(archives.begin(), archives.end(),
+        [&](const ttstr& left, const ttstr& right)
+        {
+            const int lp = priority(left);
+            const int rp = priority(right);
+            if (lp != rp) return lp < rp;
             return TVPFateVNLowerName(left) < TVPFateVNLowerName(right);
         });
 
-    bool frenchMounted = false;
-    bool englishMounted = false;
+    TVPAddLog(TJS_N("(info) FateVN XP3 resolver: discovered ") +
+              ttstr((tjs_int)archives.size()) + TJS_N(" archive(s) in ") + TVPProjectDir);
+
+    bool frenchAvailable = false;
+    bool englishAvailable = false;
+    bool hd2400Available = false;
     for (const ttstr& filename : archives)
     {
         const std::string name = TVPFateVNLowerName(filename);
+        if (name == "patch_hd_2400.xp3" || name == "patch_hd_2400x1800.xp3")
+            hd2400Available = true;
+        if (name == "patch_lang_french.xp3" ||
+            name == "patch_lang_french-retrans.xp3" ||
+            name == "patch_lang_fr.xp3" ||
+            name == "patch_lang_fr-retrans.xp3")
+            frenchAvailable = true;
+        if (name == "patch_lang_english.xp3" ||
+            name == "patch_lang_english-retrans.xp3")
+            englishAvailable = true;
+    }
 
-        // data.xp3 is already the project archive; patch.xp3 is managed by
-        // KiriKiri's native patch chain. Do not register either twice.
+    // Mount base resources and generic add-ons first. KiriKiri's auto-path
+    // table replaces duplicate resource mappings as later paths are added.
+    for (const ttstr& filename : archives)
+    {
+        const std::string name = TVPFateVNLowerName(filename);
         if (name == "data.xp3" || name == "patch.xp3" || name == "patch2.xp3")
             continue;
-
-        // HD packs are alternative resolutions. Keep only the requested 2400
-        // profile, and never stack competing HD archives.
-        if (name.rfind("patch_hd", 0) == 0)
-        {
-            if (name == "patch_hd_2400.xp3" || name == "patch_hd_2400x1800.xp3")
-                TVPAddFateVNPatchArchive(filename);
+        if (name.rfind("patch_hd", 0) == 0 || name.rfind("patch_lang_", 0) == 0)
             continue;
-        }
-
-        // Select one language overlay. French wins; English is only a fallback.
-        if (name.rfind("patch_lang_", 0) == 0)
-        {
-            if (name == "patch_lang_french.xp3" ||
-                name == "patch_lang_french-retrans.xp3" ||
-                name == "patch_lang_fr.xp3" ||
-                name == "patch_lang_fr-retrans.xp3")
-            {
-                if (!frenchMounted)
-                {
-                    TVPAddFateVNPatchArchive(filename);
-                    frenchMounted = true;
-                }
-            }
-            else if (!frenchMounted && !englishMounted &&
-                     (name == "patch_lang_english.xp3" ||
-                      name == "patch_lang_english-retrans.xp3"))
-            {
-                TVPAddFateVNPatchArchive(filename);
-                englishMounted = true;
-            }
-            continue;
-        }
-
-        // All remaining XP3 archives are mounted automatically, including
-        // game asset, audio, video, and user-installed add-on archives.
         TVPAddFateVNPatchArchive(filename);
     }
+
+    // Mount exactly one HD profile, after other archives, so it wins collisions.
+    if (hd2400Available)
+    {
+        for (const ttstr& filename : archives)
+        {
+            const std::string name = TVPFateVNLowerName(filename);
+            if (name == "patch_hd_2400.xp3" || name == "patch_hd_2400x1800.xp3")
+            {
+                TVPAddFateVNPatchArchive(filename);
+                break;
+            }
+        }
+    }
+    else
+    {
+        TVPAddLog(TJS_N("(warning) FateVN XP3 resolver: requested HD 2400 archive is missing"));
+    }
+
+    // French is the final overlay and therefore wins over English or generic
+    // add-ons. Only one language archive is selected.
+    bool languageMounted = false;
+    const char* const frenchNames[] = {
+        "patch_lang_french.xp3", "patch_lang_french-retrans.xp3",
+        "patch_lang_fr.xp3", "patch_lang_fr-retrans.xp3"
+    };
+    for (const char* wanted : frenchNames)
+    {
+        if (languageMounted) break;
+        for (const ttstr& filename : archives)
+        {
+            if (TVPFateVNLowerName(filename) == wanted)
+            {
+                TVPAddFateVNPatchArchive(filename);
+                languageMounted = true;
+                break;
+            }
+        }
+    }
+    if (!languageMounted && englishAvailable)
+    {
+        for (const ttstr& filename : archives)
+        {
+            const std::string name = TVPFateVNLowerName(filename);
+            if (name == "patch_lang_english.xp3" ||
+                name == "patch_lang_english-retrans.xp3")
+            {
+                TVPAddFateVNPatchArchive(filename);
+                languageMounted = true;
+                break;
+            }
+        }
+    }
+
+    TVPAddLog(TJS_N("(info) FateVN XP3 resolver: HD2400=") +
+              ttstr(hd2400Available ? TJS_N("available") : TJS_N("missing")) +
+              TJS_N(", French=") +
+              ttstr(frenchAvailable ? TJS_N("available") : TJS_N("missing")) +
+              TJS_N(", English fallback=") +
+              ttstr(englishAvailable ? TJS_N("available") : TJS_N("missing")) +
+              TJS_N(", mounted=") + ttstr((tjs_int)TVPFateVNPatchPaths.size()));
 }
 
 static void TVPPrioritizeFateVNPatchArchives()
