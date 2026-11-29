@@ -131,3 +131,34 @@ The FateVN patch mounting code currently lives in the krkrsdl3 override at `app/
 ### Immediate next engineering checkpoint
 
 Produce a reproducible standalone Kirikiroid2 native build against a pinned upstream commit, with no proprietary game files. Record the exact NDK, compiler, STL, Android API, ABI and build result. If this cannot be made reproducible, stop and evaluate a minimal source-level migration rather than presenting an incompatible prebuilt library as the solution.
+
+
+## Modern community-fork build candidate (2026-11-29)
+
+The official `zeas2/Kirikiroid2` snapshot is not self-contained for Android compilation: its legacy makefiles reference absent `vendor/` and `libs/android/` dependency trees. A modern, independently maintained community fork was found at https://github.com/AdvancedAppCreator/kirikiroid2.
+
+Pinned source inspected: `5e7970f811a6368be539e456d3cec2987cc29b93`.
+
+Evidence that this is a more practical build candidate:
+
+- It retains the Kirikiroid2/KiriKiri runtime lineage and native XP3 implementation, while restructuring the Android target around CMake and Gradle.
+- Its documented Android toolchain is JDK 17, NDK `28.0.13004108`, CMake `3.31.1`, Android API 34, and a pinned vcpkg baseline `aa40adda5352e87655b8583cfb2451d5e9e276fd`.
+- It provides a reproducible Android workflow and builds arm64-v8a and x86_64 variants. FateVN currently targets arm64-v8a.
+- Its README explicitly describes it as an independently maintained community fork, not an official Kirikiroid2 release.
+
+### License and integration gate
+
+The community fork states that its application is a GPL-2.0-or-later combined work, while inherited KiriKiri/Kirikiri Z components retain their individual notices. Before linking or redistributing it inside FateVN, the project must make a deliberate GPL compatibility/source-publication decision and preserve all required notices and LGPL relinking materials. Do not import its prebuilt APK or native libraries as a shortcut.
+
+### Validation step
+
+A separate GitHub Actions workflow, `.github/workflows/kirikiroid2-community-smoke.yml`, builds the pinned community source and uploads its APK plus the compliance artifacts required by that source project. This is only an upstream source-build validation artifact: it is **not** the FateVN app, does not yet integrate the engine into FateVN, and does not yet mount the French/HD patches.
+
+### Next integration work after a successful source build
+
+1. Audit the fork's Android Activity, JNI entry point, asset/data paths, and native library contract against FateVN's current launcher.
+2. Decide whether FateVN can satisfy the fork's GPL-2.0-or-later combined-work obligations before copying or linking its code.
+3. Implement a FateVN-owned Android host around the actual runtime, keeping the launcher UI separate.
+4. Add the automatic XP3 patch resolver inside the engine's real archive/VFS path, then validate French-script and HD-image resource provenance on device.
+
+No playable FateVN build is claimed at this checkpoint.
