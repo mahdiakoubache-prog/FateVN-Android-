@@ -12,6 +12,10 @@ on:
 permissions:
   contents: read
 
+concurrency:
+  group: fatevn-kirikiroid2-${{ github.ref }}
+  cancel-in-progress: true
+
 env:
   ANDROID_NDK_VERSION: "28.0.13004108"
   VCPKG_BINARY_SOURCES: "clear"
