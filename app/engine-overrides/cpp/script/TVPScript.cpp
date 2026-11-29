@@ -1177,7 +1177,6 @@ void TVPExecuteStartupScript()
             TVPExecuteStorage(TJS_N("System/Initialize.tjs"));
             TVPStartupSuccess = true;
         }
-        TVPPrioritizeFateVNPatchArchives();
         TVPAddLog(TJS_N("(info) Startup script ended."));
         try
         {
@@ -1188,6 +1187,9 @@ void TVPExecuteStartupScript()
         catch (...)
         {
         }
+        // AfterStartup.tjs may register additional search paths too.
+        // Re-apply FateVN precedence only after every startup hook has run.
+        TVPPrioritizeFateVNPatchArchives();
     }
     TJS_CONVERT_TO_TJS_EXCEPTION
 }
