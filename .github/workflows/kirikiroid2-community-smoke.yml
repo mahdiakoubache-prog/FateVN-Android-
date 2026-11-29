@@ -26,6 +26,9 @@ jobs:
       ANDROID_SDK_ROOT: ${{ github.workspace }}/.act/android-sdk
       ANDROID_NDK: ${{ github.workspace }}/.act/android-ndk
     steps:
+      - name: Checkout FateVN integration files
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+
       - name: Checkout pinned Kirikiroid2 community source
         uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
         with:
@@ -100,7 +103,7 @@ jobs:
         with:
           name: fatevn-kirikiroid2-integration-prototype
           path: |
-            engine/platforms/android/out/android/app/outputs/apk/debug/*.apk
+            engine/platforms/android/app/build/outputs/apk/debug/*.apk
             engine/COPYING
             engine/LICENSE
             engine/LICENSES/
