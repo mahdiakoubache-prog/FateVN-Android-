@@ -100,12 +100,12 @@ def main() -> None:
     scene_text = main_scene.read_text(encoding="utf-8")
     helper_marker = "static void TVPRegisterFateVNPatchArchives("
     if helper_marker not in scene_text:
-        include_marker = "#include <cocos2d.h>\\n"
+        include_marker = "#include <cocos2d.h>\n"
         if include_marker not in scene_text:
             raise SystemExit("Could not locate MainScene.cpp include section")
         scene_text = scene_text.replace(
             include_marker,
-            include_marker + "#include <filesystem>\\n",
+            include_marker + "#include <filesystem>\n",
             1,
         )
         helper = r"""
@@ -153,7 +153,7 @@ static void TVPRegisterFateVNPatchArchives(const std::string &launchPath) {
         scene_marker = "void TVPMainScene::doStartup(float dt, std::string path) {"
         if scene_marker not in scene_text:
             raise SystemExit("Could not locate TVPMainScene::doStartup")
-        scene_text = scene_text.replace(scene_marker, helper + "\\n" + scene_marker, 1)
+        scene_text = scene_text.replace(scene_marker, helper + "\n" + scene_marker, 1)
 
     start_marker = "    ::Application->StartApplication(path);"
     if start_marker not in scene_text:
@@ -161,7 +161,7 @@ static void TVPRegisterFateVNPatchArchives(const std::string &launchPath) {
     if "TVPRegisterFateVNPatchArchives(path);" not in scene_text:
         scene_text = scene_text.replace(
             start_marker,
-            "    TVPRegisterFateVNPatchArchives(path);\\n" + start_marker,
+            "    TVPRegisterFateVNPatchArchives(path);\n" + start_marker,
             1,
         )
     main_scene.write_text(scene_text, encoding="utf-8")
