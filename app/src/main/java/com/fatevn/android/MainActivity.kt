@@ -660,92 +660,97 @@ class MainActivity : ComponentActivity() {
     }
 
     private fun inspectFolder(uri: Uri) {
-        val root = DocumentFile.fromTreeUri(this, uri)
-        if (root == null || !root.isDirectory) {
-            status.text = "Impossible d'ouvrir ce dossier."
-            return
-        }
-
-        status.text = "Dossier sélectionné · Analyse en cours…"
-        val matches = mutableListOf<String>()
-        var visited = 0
-        val maxVisited = 20_000
-
-        // Recherche data.xp3 dans une arborescence raisonnable :
-        // certaines installations ajoutent un ou plusieurs dossiers intermédiaires.
-        fun findGameRoot(directory: DocumentFile, depth: Int): DocumentFile? {
-            if (depth > 8 || visited >= maxVisited) return null
-            val children = directory.listFiles()
-            if (children.size > maxVisited - visited) return null
-            visited += children.size
-            if (children.any {
-                    it.isFile && it.name?.equals("data.xp3", ignoreCase = true) == true
-                }) return directory
-            for (child in children) {
-                if (child.isDirectory) {
-                    val found = findGameRoot(child, depth + 1)
-                    if (found != null) return found
-                }
+        status.text = "Dossier sélectionné · Analyse en arrière-plan…"
+        details.text = "Recherche des archives et scripts KiriKiri. L'interface reste disponible pendant l'analyse."
+        Thread({
+            val root = DocumentFile.fromTreeUri(this, uri)
+            if (root == null || !root.isDirectory) {
+                runOnUiThread { status.text = "Impossible d'ouvrir ce dossier." }
+                return@Thread
             }
-            return null
-        }
 
-        // Le lanceur affiche les sous-dossiers du répertoire choisi :
-        // on lui transmet le parent du jeu, pas un sous-dossier bonus.
-        val gameRoot = findGameRoot(root, 0)
-        val gamePath = gameRoot?.let { documentTreeToPath(it.uri) }
-        detectedGamePath = gamePath
-        engineLibraryPath = if (!gamePath.isNullOrBlank()) File(gamePath).parent else null
+            val matches = mutableListOf<String>()
+            var visited = 0
+            val maxVisited = 20_000
 
-        fun walk(directory: DocumentFile, depth: Int) {
-            if (depth > 12 || visited >= maxVisited) return
-            for (file in directory.listFiles()) {
-                if (visited++ >= maxVisited) break
-                if (file.isDirectory) {
-                    walk(file, depth + 1)
-                } else {
-                    val name = file.name ?: continue
-                    val lower = name.lowercase()
-                    if (lower.endsWith(".xp3") || lower == "startup.tjs" || lower.endsWith(".ks")) {
-                        matches += name
+            fun findGameRoot(directory: DocumentFile, depth: Int): DocumentFile? {
+                if (depth > 8 || visited >= maxVisited) return null
+                val children = runCatching { directory.listFiles() }.getOrDefault(emptyArray())
+                if (children.size > maxVisited - visited) return null
+                visited += children.size
+                if (children.any {
+                        it.isFile && it.name?.equals("data.xp3", ignoreCase = true) == true
+                    }) return directory
+                for (child in children) {
+                    if (child.isDirectory) {
+                        val found = findGameRoot(child, depth + 1)
+                        if (found != null) return found
+                    }
+                }
+                return null
+            }
+
+            val gameRoot = findGameRoot(root, 0)
+            val gamePath = gameRoot?.let { documentTreeToPath(it.uri) }
+
+            fun walk(directory: DocumentFile, depth: Int) {
+                if (depth > 12 || visited >= maxVisited) return
+                val children = runCatching { directory.listFiles() }.getOrDefault(emptyArray())
+                for (file in children) {
+                    if (visited++ >= maxVisited) break
+                    if (file.isDirectory) {
+                        walk(file, depth + 1)
+                    } else {
+                        val name = file.name ?: continue
+                        val lower = name.lowercase()
+                        if (lower.endsWith(".xp3") || lower == "startup.tjs" || lower.endsWith(".ks")) {
+                            matches += name
+                        }
                     }
                 }
             }
-        }
 
-        walk(root, 0)
-        val unique = matches.distinct().sorted()
-        status.text = if (gameRoot != null && engineLibraryPath != null) {
-            "Jeu détecté · ${gameRoot.name ?: "Dossier du jeu"}"
-        } else {
-            "Dossier analysé · data.xp3 introuvable"
-        }
-        details.text = buildString {
-            append("RÉSULTAT DE L'ANALYSE\n\n")
-            append("Fichiers liés à KiriKiri trouvés : ${unique.size}\n\n")
-            if (unique.isEmpty()) {
-                append("Aucun fichier XP3, TJS ou KS trouvé dans ce dossier ou ses sous-dossiers.")
+            walk(root, 0)
+            val unique = matches.distinct().sorted()
+            val libraryPath = if (!gamePath.isNullOrBlank()) File(gamePath).parent else null
+            val resultStatus = if (gameRoot != null && !libraryPath.isNullOrBlank()) {
+                "Jeu détecté · \${gameRoot.name ?: "Dossier du jeu"}"
             } else {
-                append(unique.take(100).joinToString("\n"))
-                if (unique.size > 100) append("\n… et ${unique.size - 100} autres fichiers")
+                "Dossier analysé · data.xp3 introuvable"
             }
-            if (gameRoot != null && engineLibraryPath != null) {
-                append("\n\nDossier du jeu reconnu : ${gameRoot.name}\nLe lanceur sera ouvert sur son dossier parent pour éviter les sous-dossiers bonus.")
-            } else {
-                append("\n\nJe n'ai pas trouvé data.xp3 à la racine du dossier sélectionné ni dans ses sous-dossiers immédiats. Sélectionne le dossier exact de Realta Nua Ultimate.")
-            }
-
-            val hdCount = gamePath?.let { dir ->
-                File(dir).listFiles()?.count {
-                    it.isFile && it.name.lowercase().startsWith("patch_hd") &&
-                        it.name.lowercase().endsWith(".xp3")
+            val resultDetails = buildString {
+                append("RÉSULTAT DE L'ANALYSE\n\n")
+                append("Fichiers liés à KiriKiri trouvés : \${unique.size}\n\n")
+                if (unique.isEmpty()) {
+                    append("Aucun fichier XP3, TJS ou KS trouvé dans ce dossier ou ses sous-dossiers.")
+                } else {
+                    append(unique.take(100).joinToString("\n"))
+                    if (unique.size > 100) append("\n… et \${unique.size - 100} autres fichiers")
+                }
+                if (gameRoot != null && !libraryPath.isNullOrBlank()) {
+                    append("\n\nDossier du jeu reconnu : \${gameRoot.name}\nLe lanceur sera ouvert sur son dossier parent pour éviter les sous-dossiers bonus.")
+                } else {
+                    append("\n\nJe n'ai pas trouvé data.xp3. Sélectionne le dossier exact de Realta Nua Ultimate.")
+                }
+                val hdCount = gamePath?.let { dir ->
+                    File(dir).listFiles()?.count {
+                        it.isFile && it.name.lowercase().startsWith("patch_hd") &&
+                            it.name.lowercase().endsWith(".xp3")
+                    } ?: 0
                 } ?: 0
-            } ?: 0
-            if (hdCount > 1) {
-                append("\n\n⚠ Plusieurs patchs HD sont présents. Ultimate Edition recommande de n'en utiliser qu'un seul à la fois. Le profil HD de FateVN peut sélectionner une résolution unique.")
+                if (hdCount > 1) {
+                    append("\n\n⚠ Plusieurs patchs HD sont présents. Ultimate Edition recommande une seule résolution active.")
+                }
+                append("\n\nLa détection des fichiers ne garantit pas encore leur compatibilité avec le moteur.")
             }
-            append("\n\nLa détection des fichiers ne garantit pas encore leur compatibilité avec le moteur.")
-        }
+
+            runOnUiThread {
+                detectedGamePath = gamePath
+                engineLibraryPath = libraryPath
+                status.text = resultStatus
+                details.text = resultDetails
+            }
+        }, "FateVN-Folder-Scan").start()
     }
 
     private fun documentTreeToPath(uri: Uri): String? = runCatching {
