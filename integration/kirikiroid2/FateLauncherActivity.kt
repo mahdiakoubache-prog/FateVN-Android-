@@ -1,6 +1,5 @@
 package org.github.krkr2
 
-import android.app.Activity
 import android.content.Intent
 import android.net.Uri
 import android.os.Build
@@ -16,6 +15,7 @@ import android.view.View
 import android.widget.Button
 import android.widget.LinearLayout
 import android.widget.TextView
+import androidx.activity.ComponentActivity
 import androidx.activity.result.contract.ActivityResultContracts
 import org.tvp.kirikiri2.KR2Activity
 import java.io.File
@@ -27,7 +27,7 @@ import java.io.File
  * A selected game directory is remembered; the native engine receives its
  * startup path directly on subsequent launches.
  */
-class FateLauncherActivity : Activity() {
+class FateLauncherActivity : ComponentActivity() {
     private var pendingFolderPicker = false
     private var pendingLaunchPath: String? = null
     private lateinit var status: TextView
