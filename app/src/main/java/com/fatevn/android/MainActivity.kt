@@ -268,7 +268,7 @@ class MainActivity : ComponentActivity() {
             }
             if (activeHd.size > 1) {
                 status.text = "Plusieurs patchs HD sont actifs."
-                details.text = "Pour éviter les conflits, active une seule résolution avec PROFIL HD OPTIMISÉ avant d'ouvrir le moteur.\\n\\n" +
+                details.text = "Pour éviter les conflits, active une seule résolution avec PROFIL HD OPTIMISÉ avant d'ouvrir le moteur.\n\n" +
                     activeHd.joinToString("\\n") { describePatch(it) }
                 return
             }
