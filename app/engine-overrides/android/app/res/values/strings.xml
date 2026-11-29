@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+<string name="app_name">KiriKiriSDL3</string>
+<string name="app_version">FateVN 0.2.0-alpha</string>
+<string name="app_about">KiriKiri SDL3 — moteur de visual novels\n\nGuide d’utilisation :\n1. Gestion des jeux : touchez une carte pour afficher les détails, maintenez-la pour gérer la jaquette et configurez chaque jeu séparément.\n\n2. Gestes tactiles : un doigt = clic gauche ; deux doigts = clic droit ; trois doigts = ouvrir le menu.\n\n3. Historique : les jeux récemment lancés sont enregistrés automatiquement. Le nombre de parties et la date de dernière utilisation sont affichés.</string>
+<string name="tab_library">Bibliothèque</string><string name="tab_history">Historique</string><string name="tab_settings">Paramètres</string>
+<string name="add_game">Ajouter un jeu</string><string name="empty_library">Aucun jeu\nTouchez + pour ajouter un dossier de jeu</string><string name="empty_history">Aucun historique de jeu</string>
+<string name="launch_game">Lancer le jeu</string><string name="global_settings">Paramètres généraux</string><string name="cover_select">Choisir une jaquette</string><string name="cover_clear">Supprimer la jaquette</string>
+<string name="cover_added">Jaquette ajoutée</string><string name="cover_cleared">Jaquette supprimée</string><string name="record_deleted">Entrée supprimée</string>
+<string name="game_invalid">Ce dossier de jeu ne figure pas dans la liste actuelle</string><string name="warning_invalid_title">Erreur : dossier du jeu incomplet</string>
+<string name="warning_read">Dossier illisible</string><string name="warning_write">Dossier non inscriptible</string><string name="warning_no_data">Fichier data.xp3 introuvable</string>
+<string name="dialog_confirm_launch">Voulez-vous quand même lancer le jeu ?</string><string name="btn_launch">Lancer</string><string name="btn_cancel">Annuler</string><string name="btn_confirm">Confirmer</string>
+<string name="path_input_hint">Saisissez le chemin du jeu ou utilisez le bouton Parcourir</string><string name="allow_edit_args">Autoriser la modification des paramètres de lancement</string>
+</resources>
