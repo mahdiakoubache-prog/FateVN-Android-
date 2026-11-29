@@ -6,6 +6,9 @@ import android.graphics.Color
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
 import android.net.Uri
+import android.os.Environment
+import android.provider.DocumentsContract
+import java.io.File
 import android.os.Bundle
 import android.view.Gravity
 import android.view.View
@@ -19,6 +22,7 @@ import androidx.documentfile.provider.DocumentFile
 class MainActivity : ComponentActivity() {
     private lateinit var status: TextView
     private lateinit var details: TextView
+    private var engineLibraryPath: String? = null
 
     private val folderPicker = registerForActivityResult(
         ActivityResultContracts.OpenDocumentTree()
@@ -132,7 +136,16 @@ class MainActivity : ComponentActivity() {
             setBackground(rounded(Color.rgb(48, 61, 83), 10))
             setPadding(dp(12), dp(5), dp(12), dp(5))
             setOnClickListener {
-                startActivity(Intent(this@MainActivity, org.tvp.krkrsdl3.MainActivity::class.java))
+                val libraryPath = engineLibraryPath
+                if (libraryPath.isNullOrBlank()) {
+                    status.text = "Sélectionne d’abord le dossier qui contient data.xp3."
+                } else {
+                    getSharedPreferences("krkrsdl", MODE_PRIVATE)
+                        .edit()
+                        .putString("gamedir", libraryPath)
+                        .apply()
+                    startActivity(Intent(this@MainActivity, org.tvp.krkrsdl3.MainActivity::class.java))
+                }
             }
         }
         gameCard.addView(gameTag)
@@ -195,6 +208,19 @@ class MainActivity : ComponentActivity() {
         var visited = 0
         val maxVisited = 20_000
 
+        fun containsGameArchive(directory: DocumentFile): Boolean =
+            directory.listFiles().any { it.isFile && it.name?.equals("data.xp3", ignoreCase = true) == true }
+
+        // Le lanceur affiche les sous-dossiers du répertoire choisi :
+        // on lui transmet le parent du jeu, pas un sous-dossier bonus.
+        val gameRoot = if (containsGameArchive(root)) {
+            root
+        } else {
+            root.listFiles().firstOrNull { it.isDirectory && containsGameArchive(it) }
+        }
+        val gamePath = gameRoot?.let { documentTreeToPath(it.uri) }
+        engineLibraryPath = if (!gamePath.isNullOrBlank()) File(gamePath).parent else null
+
         fun walk(directory: DocumentFile, depth: Int) {
             if (depth > 12 || visited >= maxVisited) return
             for (file in directory.listFiles()) {
@@ -213,19 +239,41 @@ class MainActivity : ComponentActivity() {
 
         walk(root, 0)
         val unique = matches.distinct().sorted()
-        status.text = "Analyse terminée · $visited fichiers parcourus"
+        status.text = if (gameRoot != null && engineLibraryPath != null) {
+            "Jeu détecté · ${gameRoot.name ?: "Dossier du jeu"}"
+        } else {
+            "Dossier analysé · data.xp3 introuvable"
+        }
         details.text = buildString {
-            append("RÉSULTAT DE L'ANALYSE\n\n")
-            append("Fichiers liés à KiriKiri trouvés : ${unique.size}\n\n")
+            append("RÉSULTAT DE L'ANALYSE\\n\\n")
+            append("Fichiers liés à KiriKiri trouvés : ${unique.size}\\n\\n")
             if (unique.isEmpty()) {
                 append("Aucun fichier XP3, TJS ou KS trouvé dans ce dossier ou ses sous-dossiers.")
             } else {
-                append(unique.take(100).joinToString("\n"))
-                if (unique.size > 100) append("\n… et ${unique.size - 100} autres fichiers")
+                append(unique.take(100).joinToString("\\n"))
+                if (unique.size > 100) append("\\n… et ${unique.size - 100} autres fichiers")
             }
-            append("\n\nLa détection des fichiers ne garantit pas leur compatibilité. Utilisez « Ouvrir le moteur KiriKiri » pour accéder au lanceur intégré.")
+            if (gameRoot != null && engineLibraryPath != null) {
+                append("\\n\\nDossier du jeu reconnu : ${gameRoot.name}\\nLe lanceur sera ouvert sur son dossier parent pour éviter les sous-dossiers bonus.")
+            } else {
+                append("\\n\\nJe n'ai pas trouvé data.xp3 à la racine du dossier sélectionné ni dans ses sous-dossiers immédiats. Sélectionne le dossier exact de Realta Nua Ultimate.")
+            }
+            append("\\n\\nLa détection des fichiers ne garantit pas encore leur compatibilité avec le moteur.")
         }
     }
+
+    private fun documentTreeToPath(uri: Uri): String? = runCatching {
+        val documentId = DocumentsContract.getTreeDocumentId(uri)
+        val parts = documentId.split(":", limit = 2)
+        val volume = parts[0]
+        val base = if (volume.equals("primary", ignoreCase = true)) {
+            Environment.getExternalStorageDirectory().absolutePath
+        } else {
+            "/storage/$volume"
+        }
+        val relative = if (parts.size > 1) Uri.decode(parts[1]) else ""
+        File(base, relative).absolutePath
+    }.getOrNull()
 
     private fun applyImmersiveMode() {
         @Suppress("DEPRECATION")
