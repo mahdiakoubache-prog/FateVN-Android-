@@ -53,6 +53,11 @@ jobs:
         run: |
           "$VCPKG_ROOT/vcpkg" install --triplet arm64-android --x-install-root="$GITHUB_WORKSPACE/engine/krkrsdl3/vcpkg_installed"
 
+      - name: Apply French KiriKiri launcher translations
+        run: |
+          cp -R app/engine-overrides/android/app/res/. engine/krkrsdl3/android/app/res/
+          cp app/engine-overrides/android/app/java/org/tvp/krkrsdl3/MainActivity.java engine/krkrsdl3/android/app/java/org/tvp/krkrsdl3/MainActivity.java
+
       - name: Build FateVN with embedded KiriKiri engine
         run: gradle --no-daemon --max-workers=2 :app:assembleDebug
 
