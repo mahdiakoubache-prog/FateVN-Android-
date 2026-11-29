@@ -631,14 +631,14 @@ class MainActivity : ComponentActivity() {
 
         val report = buildString {
             append("FateVN — rapport de compatibilité\n")
-            append("Android : \${Build.VERSION.RELEASE} (API \${Build.VERSION.SDK_INT})\n")
-            append("Appareil : \${Build.MANUFACTURER} \${Build.MODEL}\n")
+            append("Android : ${Build.VERSION.RELEASE} (API ${Build.VERSION.SDK_INT})\n")
+            append("Appareil : ${Build.MANUFACTURER} ${Build.MODEL}\n")
             append("Archives optionnelles actives :\n")
             if (active.isEmpty()) append("Aucune\n")
-            active.forEach { append("• \${describePatch(it)}\n") }
+            active.forEach { append("• ${describePatch(it)}\n") }
             append("Archives mises de côté par FateVN :\n")
             if (disabled.isEmpty()) append("Aucune\n")
-            disabled.forEach { append("• \${it.name} (\${formatArchiveSize(it.length())})\n") }
+            disabled.forEach { append("• ${it.name} (${formatArchiveSize(it.length())})\n") }
             lastArchiveAudit?.let {
                 append("\nDernier audit CRC-32 :\n")
                 append(it)
@@ -719,21 +719,21 @@ class MainActivity : ComponentActivity() {
             val unique = matches.distinct().sorted()
             val libraryPath = if (!gamePath.isNullOrBlank()) File(gamePath).parent else null
             val resultStatus = if (gameRoot != null && !libraryPath.isNullOrBlank()) {
-                "Jeu détecté · \${gameRoot.name ?: "Dossier du jeu"}"
+                "Jeu détecté · ${gameRoot.name ?: "Dossier du jeu"}"
             } else {
                 "Dossier analysé · data.xp3 introuvable"
             }
             val resultDetails = buildString {
                 append("RÉSULTAT DE L'ANALYSE\n\n")
-                append("Fichiers liés à KiriKiri trouvés : \${unique.size}\n\n")
+                append("Fichiers liés à KiriKiri trouvés : ${unique.size}\n\n")
                 if (unique.isEmpty()) {
                     append("Aucun fichier XP3, TJS ou KS trouvé dans ce dossier ou ses sous-dossiers.")
                 } else {
                     append(unique.take(100).joinToString("\n"))
-                    if (unique.size > 100) append("\n… et \${unique.size - 100} autres fichiers")
+                    if (unique.size > 100) append("\n… et ${unique.size - 100} autres fichiers")
                 }
                 if (gameRoot != null && !libraryPath.isNullOrBlank()) {
-                    append("\n\nDossier du jeu reconnu : \${gameRoot.name}\nLe lanceur sera ouvert sur son dossier parent pour éviter les sous-dossiers bonus.")
+                    append("\n\nDossier du jeu reconnu : ${gameRoot.name}\nLe lanceur sera ouvert sur son dossier parent pour éviter les sous-dossiers bonus.")
                 } else {
                     append("\n\nJe n'ai pas trouvé data.xp3. Sélectionne le dossier exact de Realta Nua Ultimate.")
                 }
