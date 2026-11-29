@@ -1582,8 +1582,9 @@ public class MainActivity extends AppCompatActivity {
                                           RadioGroup detail_renderer_group,
                                           EditText text_gameargs) {
         String cmd = text_gameargs.getText().toString();
-        String newRender = (detail_renderer_group.getCheckedRadioButtonId() == R.id.detail_render_gl)
-                ? "gl" : "software";
+         int selectedRenderer = detail_renderer_group.getCheckedRadioButtonId();
+        String newRender = selectedRenderer == R.id.detail_render_vulkan ? "vulkan"
+                : selectedRenderer == R.id.detail_render_gl ? "gl" : "software";
         String newStartup = text_startup.getText().toString();
 
         // 替换 --render=xxx
@@ -1671,7 +1672,8 @@ public class MainActivity extends AppCompatActivity {
         // 初始化Moteur de rendu
         String globalRender = m_gameargs != null ? m_gameargs.optString("render", "software") : "software";
         String gameRender = gameConfig.optString("render", globalRender);
-        detail_renderer_group.check("gl".equals(gameRender) ? R.id.detail_render_gl : R.id.detail_render_software);
+        detail_renderer_group.check("vulkan".equals(gameRender) ? R.id.detail_render_vulkan
+                : "gl".equals(gameRender) ? R.id.detail_render_gl : R.id.detail_render_software);
 
         // 初始化标签
         String tagsStr = gameConfig.optString("tags", "");
@@ -1722,7 +1724,8 @@ public class MainActivity extends AppCompatActivity {
             try {
                 String su = text_startup.getText().toString();
                 int renderId = detail_renderer_group.getCheckedRadioButtonId();
-                String renderVal = (renderId == R.id.detail_render_gl) ? "gl" : "software";
+                String renderVal = renderId == R.id.detail_render_vulkan ? "vulkan"
+                        : renderId == R.id.detail_render_gl ? "gl" : "software";
 
                 // Fichier de démarrage
                 if (!su.equals("data.xp3")) {
@@ -1853,7 +1856,9 @@ public class MainActivity extends AppCompatActivity {
 
                 // Moteur de rendu
                 String render = m_gameargs.optString("render", "software");
-                if ("gl".equals(render)) {
+                if ("vulkan".equals(render)) {
+                    group_renderer.check(R.id.button_render_vulkan);
+                } else if ("gl".equals(render)) {
                     group_renderer.check(R.id.button_render_gl);
                 } else {
                     group_renderer.check(R.id.button_render_software);
@@ -1866,7 +1871,8 @@ public class MainActivity extends AppCompatActivity {
 
                 // Moteur de rendu
                 int renderId = group_renderer.getCheckedRadioButtonId();
-                m_gameargs.put("render", (renderId == R.id.button_render_gl) ? "gl" : "software");
+                m_gameargs.put("render", renderId == R.id.button_render_vulkan ? "vulkan"
+                        : renderId == R.id.button_render_gl ? "gl" : "software");
 
                 m_gameargs.put("scopedsavedir", button_scopedsavedir.isChecked());
                 m_gameargs.put("alloweditargs", button_alloweditargs.isChecked());
