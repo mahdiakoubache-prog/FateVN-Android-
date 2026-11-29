@@ -1,39 +1,39 @@
 # FateVN Android
 
-FateVN is an Android-first visual novel launcher prototype, targeting **Fate/stay night Realta Nua Ultimate** on touch devices.
+FateVN is an Android-first, touch-oriented KiriKiri visual-novel launcher, initially targeting **Fate/stay night Realta Nua Ultimate**.
 
-## Current build
+## Current architecture
 
-The current app is a French-language launcher prototype with:
-- A redesigned, landscape-first library screen.
-- Android Storage Access Framework folder selection with persisted access.
-- A bounded, read-only recursive scan for `data.xp3`, XP3 archives, TJS and KS scripts.
-- Automatic reporting of patch archive names and sizes.
-- No renaming, moving, extracting, deleting, or uploading of game files.
-- A GitHub Actions workflow that builds a debug APK and publishes it as a workflow artifact.
+- Kotlin launcher in French, with a landscape-first interface.
+- KiriKiri SDL3 engine integrated through the `engine/krkrsdl3` Git submodule.
+- Android engine activity, SDL bridge, native CMake build, and Android resources are combined into the FateVN app module.
+- Initial target ABI: `arm64-v8a` (Samsung Galaxy S23 FE / Exynos 2200).
+- Android folder selection scans for `data.xp3`, scripts, and patch archives.
+- The app does not upload game archives or proprietary patch contents.
 
-## Important: engine status
+## Automatic patch mounting
 
-**The KiriKiri runtime is not yet integrated into this app.** The previous Gradle configuration referenced an engine checkout that is not present in this repository. This has been removed from the standalone launcher build so that the launcher can be built and tested independently. The app deliberately does not pretend that the game can already be launched.
+The native engine override mounts supported optional archives automatically at startup:
+- One HD resolution archive is selected (prefers `patch_hd_1600.xp3`, then falls back to available supported names).
+- `patch_vita_ost.xp3` and `patch_op.xp3` are mounted when present.
+- The English retranscription archive is preferred when present; otherwise the standard English archive is used.
+- After the game's startup hooks finish, FateVN reinserts its mounted search paths so their resources receive the intended precedence.
 
-The selected engine candidate remains [krkrsdl3](https://github.com/krkrsdl3/krkrsdl3), with Android build project [krkrsdl3_build](https://github.com/krkrsdl3/krkrsdl3_build). Integration still requires a pinned, reproducible upstream checkout, native dependency build, SDL Android bridge, activity/lifecycle integration, and device validation.
+This is filename-based compatibility logic, not a guarantee that every archive or game revision works. Realta Nua Ultimate, HD assets, opening movies, audio, and save behavior still require device testing.
 
-See [ENGINE_INTEGRATION.md](docs/ENGINE_INTEGRATION.md).
+## Android build
 
-## Patch compatibility
+The authoritative build is **Build FateVN Android app with KiriKiri engine** in `.github/workflows/fatevn-app-build.yml`.
 
-Detecting an XP3 filename is not proof that its contents are compatible. True patch support requires the engine's archive search order to be tested with two archives that contain the same resource, followed by Realta Nua Ultimate and HD patch validation. No game archives, proprietary assets, or patch contents belong in this repository.
+It:
+1. Checks out the pinned engine submodule.
+2. checks out the configured KiriKiri core revision.
+3. Installs JDK 17, Android SDK/NDK, CMake, and vcpkg dependencies.
+4. Applies FateVN's Android and native source overrides, including the XP3 patch-mounting code.
+5. Runs `:app:assembleDebug` and uploads the `fatevn-engine-alpha` APK artifact.
 
-## Build
+The workflow is currently configured, but a successful build and a physical-device test must be confirmed before calling the APK usable. Check the repository's Actions tab for the latest run and artifact.
 
-A push to `main` or a manual `workflow_dispatch` starts **Android debug build**. The workflow installs JDK 17, Gradle 8.9 and the Android SDK, then runs:
+## Legal / data handling
 
-```sh
-gradle --no-daemon :app:assembleDebug
-```
-
-The APK is uploaded as the `FateVN-debug` workflow artifact for 14 days. This workflow has been added but its first run has not yet been verified.
-
-## Target device
-
-Initial validation target: Samsung Galaxy S23 FE (Exynos 2200, arm64).
+Keep game archives, proprietary assets, and copyrighted patch contents on your own device. Do not commit them to this repository.
