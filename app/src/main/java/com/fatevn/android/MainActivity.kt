@@ -651,7 +651,7 @@ class MainActivity : ComponentActivity() {
                     } else {
                         val name = file.name ?: continue
                         val lower = name.lowercase()
-                        if ((lower.endsWith(".xp3") && lower != "patch_h.xp3") ||
+                        if (lower.endsWith(".xp3") ||
                             lower == "startup.tjs" || lower.endsWith(".ks")) {
                             matches += name
                         }
@@ -661,7 +661,7 @@ class MainActivity : ComponentActivity() {
 
             walk(root, 0)
             val unique = matches.distinct().sorted()
-            val libraryPath = if (!gamePath.isNullOrBlank()) File(gamePath).parent else null
+            val libraryPath = gamePath
             val resultStatus = if (gameRoot != null && !libraryPath.isNullOrBlank()) {
                 "Jeu détecté · ${gameRoot.name ?: "Dossier du jeu"}"
             } else {
@@ -677,7 +677,7 @@ class MainActivity : ComponentActivity() {
                     if (unique.size > 100) append("\n… et ${unique.size - 100} autres fichiers")
                 }
                 if (gameRoot != null && !libraryPath.isNullOrBlank()) {
-                    append("\n\nDossier du jeu reconnu : ${gameRoot.name}\nLe lanceur sera ouvert sur son dossier parent pour éviter les sous-dossiers bonus.")
+                    append("\n\nDossier du jeu reconnu : ${gameRoot.name}\nLe moteur et les patches utiliseront directement ce dossier.")
                 } else {
                     append("\n\nJe n'ai pas trouvé data.xp3. Sélectionne le dossier exact de Realta Nua Ultimate.")
                 }
