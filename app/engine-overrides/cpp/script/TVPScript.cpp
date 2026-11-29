@@ -1052,13 +1052,17 @@ static void TVPMountFateVNPatchArchives()
         return;
 
     // HD archives are alternative resolutions, not cumulative layers.
-    // Prefer the balanced 1600x1200 profile, then fall back to an available one.
+    // Prefer the balanced 1600x1200 profile, then accept common aliases.
     const tjs_char* hdCandidates[] = {
         TJS_N("patch_hd_1600.xp3"),
+        TJS_N("patch_hd_1600x1200.xp3"),
         TJS_N("patch_hd.xp3"),
         TJS_N("patch_hd_1920.xp3"),
+        TJS_N("patch_hd_1920x1440.xp3"),
         TJS_N("patch_hd_2400.xp3"),
-        TJS_N("patch_hd_3200.xp3")
+        TJS_N("patch_hd_2400x1800.xp3"),
+        TJS_N("patch_hd_3200.xp3"),
+        TJS_N("patch_hd_3200x2400.xp3")
     };
     for (const tjs_char* candidate : hdCandidates)
     {
@@ -1074,11 +1078,32 @@ static void TVPMountFateVNPatchArchives()
     TVPAddFateVNPatchArchive(TJS_N("patch_vita_ost.xp3"));
     TVPAddFateVNPatchArchive(TJS_N("patch_op.xp3"));
 
-    // Prefer the retranscription when both English variants are present.
-    if (TVPIsExistentStorageNoSearch(TVPProjectDir + TJS_N("patch_lang_english-retrans.xp3")))
-        TVPAddFateVNPatchArchive(TJS_N("patch_lang_english-retrans.xp3"));
-    else
-        TVPAddFateVNPatchArchive(TJS_N("patch_lang_english.xp3"));
+    // Prefer a French translation when installed. Fall back to English only
+    // when no supported French archive is present.
+    const tjs_char* frenchCandidates[] = {
+        TJS_N("patch_lang_french-retrans.xp3"),
+        TJS_N("patch_lang_french.xp3"),
+        TJS_N("patch_lang_fr-retrans.xp3"),
+        TJS_N("patch_lang_fr.xp3")
+    };
+    bool frenchMounted = false;
+    for (const tjs_char* candidate : frenchCandidates)
+    {
+        ttstr archive = TVPProjectDir + candidate;
+        if (TVPIsExistentStorageNoSearch(archive))
+        {
+            TVPAddFateVNPatchArchive(candidate);
+            frenchMounted = true;
+            break;
+        }
+    }
+    if (!frenchMounted)
+    {
+        if (TVPIsExistentStorageNoSearch(TVPProjectDir + TJS_N("patch_lang_english-retrans.xp3")))
+            TVPAddFateVNPatchArchive(TJS_N("patch_lang_english-retrans.xp3"));
+        else
+            TVPAddFateVNPatchArchive(TJS_N("patch_lang_english.xp3"));
+    }
 }
 
 static void TVPPrioritizeFateVNPatchArchives()
