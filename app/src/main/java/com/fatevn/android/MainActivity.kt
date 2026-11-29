@@ -11,7 +11,10 @@ import android.os.Environment
 import android.provider.DocumentsContract
 import java.io.File
 import java.io.FileInputStream
+import java.util.zip.CRC32
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
 import android.os.Build
 import android.view.Gravity
 import android.view.View
@@ -27,6 +30,7 @@ class MainActivity : ComponentActivity() {
     private lateinit var details: TextView
     private var engineLibraryPath: String? = null
     private var detectedGamePath: String? = null
+    private var lastArchiveAudit: String? = null
 
     private val folderPicker = registerForActivityResult(
         ActivityResultContracts.OpenDocumentTree()
@@ -163,6 +167,16 @@ class MainActivity : ComponentActivity() {
             setOnClickListener { applyRecommendedHdProfile() }
         }
 
+        val verifyArchives = Button(this).apply {
+            text = "  VÉRIFIER L’INTÉGRITÉ DES ARCHIVES  "
+            isAllCaps = false
+            textSize = 13f
+            typeface = Typeface.DEFAULT_BOLD
+            setTextColor(ivory)
+            setBackground(rounded(Color.rgb(62, 76, 91), 10))
+            setPadding(dp(12), dp(5), dp(12), dp(5))
+            setOnClickListener { verifyPatchArchives(this) }
+        }
         val exportReport = Button(this).apply {
             text = "  EXPORTER LE RAPPORT DE COMPATIBILITÉ  "
             isAllCaps = false
@@ -198,6 +212,8 @@ class MainActivity : ComponentActivity() {
         gameCard.addView(hdProfile)
         gameCard.addView(space(8))
         gameCard.addView(restorePatches)
+        gameCard.addView(space(8))
+        gameCard.addView(verifyArchives)
         gameCard.addView(space(8))
         gameCard.addView(exportReport)
 
@@ -501,6 +517,93 @@ class MainActivity : ComponentActivity() {
     }
 
 
+
+    private fun crc32(file: File): String {
+        val crc = CRC32()
+        val buffer = ByteArray(256 * 1024)
+        FileInputStream(file).buffered(256 * 1024).use { input ->
+            while (true) {
+                val count = input.read(buffer)
+                if (count < 0) break
+                crc.update(buffer, 0, count)
+            }
+        }
+        return "%08X".format(java.util.Locale.ROOT, crc.value)
+    }
+
+    private fun verifyPatchArchives(button: Button) {
+        val path = detectedGamePath
+        if (path.isNullOrBlank()) {
+            status.text = "Sélectionne d'abord le dossier du jeu."
+            return
+        }
+        val gameDir = File(path)
+        if (!gameDir.isDirectory) {
+            status.text = "Le dossier du jeu n'est plus accessible."
+            return
+        }
+        val archives = (listOf(File(gameDir, "patch.xp3").takeIf { it.isFile }) +
+            optionalPatchFiles(gameDir)).filterNotNull().distinctBy { it.name.lowercase() }
+        if (archives.isEmpty()) {
+            status.text = "Aucune archive de patch à vérifier."
+            return
+        }
+
+        val referenceCrc = mapOf(
+            "patch.xp3" to "71A274D8",
+            "patch_hd.xp3" to "62498802",
+            "patch_hd_1600.xp3" to "5E2F6E43",
+            "patch_hd_1920.xp3" to "EEA27A86",
+            "patch_hd_2400.xp3" to "6D30E18B",
+            "patch_hd_3200.xp3" to "507D2EE4",
+            "patch_lang_english.xp3" to "79608733",
+            "patch_lang_english-retrans.xp3" to "F4B5E411",
+            "patch_op.xp3" to "94D5A513",
+            "patch_vita_ost.xp3" to "F0214F69"
+        )
+
+        button.isEnabled = false
+        status.text = "Vérification en arrière-plan…"
+        details.text = "Calcul CRC-32 en lecture seule. Les archives ne seront ni modifiées ni extraites."
+        Thread({
+            val report = buildString {
+                append("AUDIT DES ARCHIVES XP3\n\n")
+                for (file in archives) {
+                    append(file.name)
+                    append(" · ")
+                    append(formatArchiveSize(file.length()))
+                    append("\n")
+                    append(if (hasXp3Header(file)) "Signature XP3 : OK" else "Signature XP3 : INVALIDE")
+                    append("\n")
+                    val computed = try {
+                        crc32(file)
+                    } catch (_: Exception) {
+                        append("CRC-32 : erreur de lecture\n\n")
+                        continue
+                    }
+                    append("CRC-32 calculé : ")
+                    append(computed)
+                    val expected = referenceCrc[file.name.lowercase()]
+                    when {
+                        expected == null -> append(" · aucune référence publique connue")
+                        computed.equals(expected, ignoreCase = true) -> append(" · correspond à la référence publiée")
+                        else -> append(" · différent de la référence publiée (autre version ou fichier modifié)")
+                    }
+                    append("\n\n")
+                }
+                append("Note : une différence CRC ne prouve pas une corruption. Les références publiées peuvent correspondre à une autre révision d'Ultimate Edition.")
+            }
+            Handler(Looper.getMainLooper()).post {
+                button.isEnabled = true
+                lastArchiveAudit = report
+                if (!isFinishing) {
+                    status.text = "Audit terminé · aucune archive modifiée"
+                    details.text = report
+                }
+            }
+        }, "FateVN-XP3-Audit").start()
+    }
+
     private fun shareDiagnosticsReport() {
         val path = detectedGamePath
         if (path.isNullOrBlank()) {
@@ -523,22 +626,27 @@ class MainActivity : ComponentActivity() {
         } ?: "Aucun journal trouvé. Lance le jeu au moins une fois avec cette version pour générer le journal."
 
         val report = buildString {
-            append("FateVN — rapport de compatibilité\\n")
-            append("Android : ${Build.VERSION.RELEASE} (API ${Build.VERSION.SDK_INT})\\n")
-            append("Appareil : ${Build.MANUFACTURER} ${Build.MODEL}\\n")
-            append("Archives optionnelles actives :\\n")
-            if (active.isEmpty()) append("Aucune\\n")
-            active.forEach { append("• ${describePatch(it)}\\n") }
-            append("Archives mises de côté par FateVN :\\n")
-            if (disabled.isEmpty()) append("Aucune\\n")
-            disabled.forEach { append("• ${it.name} (${formatArchiveSize(it.length())})\\n") }
-            append("\\nJournal KiriKiri (fin du fichier) :\\n")
+            append("FateVN — rapport de compatibilité\n")
+            append("Android : \${Build.VERSION.RELEASE} (API \${Build.VERSION.SDK_INT})\n")
+            append("Appareil : \${Build.MANUFACTURER} \${Build.MODEL}\n")
+            append("Archives optionnelles actives :\n")
+            if (active.isEmpty()) append("Aucune\n")
+            active.forEach { append("• \${describePatch(it)}\n") }
+            append("Archives mises de côté par FateVN :\n")
+            if (disabled.isEmpty()) append("Aucune\n")
+            disabled.forEach { append("• \${it.name} (\${formatArchiveSize(it.length())})\n") }
+            lastArchiveAudit?.let {
+                append("\nDernier audit CRC-32 :\n")
+                append(it)
+                append("\n")
+            }
+            append("\nJournal KiriKiri (fin du fichier) :\n")
             append(logText)
         }
 
         AlertDialog.Builder(this)
             .setTitle("Rapport de compatibilité")
-            .setMessage("Le rapport contient les noms et tailles des archives, le modèle de l'appareil et les dernières lignes du journal KiriKiri. Vérifie son contenu avant de le partager.")
+            .setMessage("Le rapport contient les noms et tailles des archives, le modèle de l'appareil, l'audit CRC-32 et les dernières lignes du journal KiriKiri. Vérifie son contenu avant de le partager.")
             .setPositiveButton("Partager") { _, _ ->
                 val send = Intent(Intent.ACTION_SEND).apply {
                     type = "text/plain"
