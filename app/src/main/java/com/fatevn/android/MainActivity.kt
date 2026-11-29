@@ -1,5 +1,6 @@
 package com.fatevn.android
 
+import android.app.AlertDialog
 import androidx.activity.ComponentActivity
 import android.content.Intent
 import android.graphics.Color
@@ -139,14 +140,25 @@ class MainActivity : ComponentActivity() {
             setOnClickListener { openEngine() }
         }
         val safeLaunch = Button(this).apply {
-            text = "  TESTER SANS PATCHS OPTIONNELS  "
+            "text = "  DIAGNOSTICER LES PATCHS  "
             isAllCaps = false
             textSize = 13f
             typeface = Typeface.DEFAULT_BOLD
             setTextColor(ivory)
             setBackground(rounded(Color.rgb(75, 66, 55), 10))
             setPadding(dp(12), dp(5), dp(12), dp(5))
-            setOnClickListener { launchWithoutOptionalPatches() }
+            setOnClickListener { showPatchCompatibilityDialog() }
+        }
+
+        val hdProfile = Button(this).apply {
+            text = "  PROFIL HD OPTIMISÉ  "
+            isAllCaps = false
+            textSize = 13f
+            typeface = Typeface.DEFAULT_BOLD
+            setTextColor(ivory)
+            setBackground(rounded(Color.rgb(62, 76, 91), 10))
+            setPadding(dp(12), dp(5), dp(12), dp(5))
+            setOnClickListener { applyRecommendedHdProfile() }
         }
         val restorePatches = Button(this).apply {
             text = "  RESTAURER LES PATCHS  "
@@ -169,6 +181,8 @@ class MainActivity : ComponentActivity() {
         gameCard.addView(launchEngine)
         gameCard.addView(space(8))
         gameCard.addView(safeLaunch)
+        gameCard.addView(space(8))
+        gameCard.addView(hdProfile)
         gameCard.addView(space(8))
         gameCard.addView(restorePatches)
 
@@ -221,6 +235,184 @@ class MainActivity : ComponentActivity() {
             .putString("gamedir", libraryPath)
             .apply()
         startActivity(Intent(this, org.tvp.krkrsdl3.MainActivity::class.java))
+    }
+
+
+    private fun isManagedOptionalPatch(file: File): Boolean {
+        if (!file.isFile || !file.name.endsWith(".xp3", ignoreCase = true)) return false
+        val name = file.name.lowercase()
+        return name.startsWith("patch_hd") ||
+            name == "patch_op.xp3" ||
+            name == "patch_vita_ost.xp3" ||
+            name.startsWith("patch_lang_")
+    }
+
+    private fun optionalPatchFiles(gameDir: File): List<File> =
+        gameDir.listFiles()?.filter(::isManagedOptionalPatch)?.sortedBy { it.name.lowercase() } ?: emptyList()
+
+    private fun describePatch(file: File): String = when (file.name.lowercase()) {
+        "patch_hd.xp3" -> "HD 1280 × 960 · ${file.name}"
+        "patch_hd_1600.xp3" -> "HD 1600 × 1200 · ${file.name}"
+        "patch_hd_1920.xp3" -> "HD 1920 × 1440 · ${file.name}"
+        "patch_hd_2400.xp3" -> "HD 2400 × 1800 · ${file.name}"
+        "patch_hd_3200.xp3" -> "HD 3200 × 2400 · ${file.name}"
+        "patch_op.xp3" -> "Vidéos d'ouverture · ${file.name}"
+        "patch_vita_ost.xp3" -> "OST alternatif · ${file.name}"
+        else -> "Langue / traduction · ${file.name}"
+    }
+
+    /**
+     * Restore only archives renamed by FateVN. Nothing is deleted or overwritten.
+     */
+    private fun restoreDisabledPatchesIn(gameDir: File): Pair<Int, List<String>> {
+        val suffix = ".fatevn-disabled"
+        val disabled = gameDir.listFiles()?.filter {
+            it.isFile && it.name.endsWith(suffix, ignoreCase = true)
+        } ?: emptyList()
+        var restored = 0
+        val conflicts = mutableListOf<String>()
+        for (file in disabled) {
+            val originalName = file.name.dropLast(suffix.length)
+            val original = File(file.parentFile, originalName)
+            if (original.exists()) conflicts += originalName
+            else if (file.renameTo(original)) restored++
+            else conflicts += originalName
+        }
+        return restored to conflicts
+    }
+
+    /**
+     * Controlled test: no optional patch, or exactly one optional archive.
+     */
+    private fun showPatchCompatibilityDialog() {
+        val path = detectedGamePath
+        if (path.isNullOrBlank()) {
+            status.text = "Sélectionne d'abord le dossier du jeu."
+            return
+        }
+        val gameDir = File(path)
+        if (!gameDir.isDirectory) {
+            status.text = "Le dossier du jeu n'est plus accessible."
+            return
+        }
+        val patches = optionalPatchFiles(gameDir)
+        val labels = listOf("Démarrer sans patch optionnel") + patches.map(::describePatch)
+        AlertDialog.Builder(this)
+            .setTitle("Diagnostic de compatibilité")
+            .setMessage("Pour isoler le problème, FateVN active une seule archive optionnelle à la fois. Les autres sont mises de côté temporairement et pourront être restaurées.")
+            .setItems(labels.toTypedArray()) { _, index ->
+                launchWithOnlyOptionalPatch(if (index == 0) null else patches[index - 1])
+            }
+            .setNegativeButton("Annuler", null)
+            .show()
+    }
+
+    private fun launchWithOnlyOptionalPatch(selected: File?) {
+        val path = detectedGamePath
+        if (path.isNullOrBlank()) return
+        val gameDir = File(path)
+        if (!gameDir.isDirectory) return
+
+        val (_, restoreConflicts) = restoreDisabledPatchesIn(gameDir)
+        if (restoreConflicts.isNotEmpty()) {
+            status.text = "Restauration incomplète : conflit de fichiers."
+            details.text = restoreConflicts.joinToString("\n")
+            return
+        }
+
+        val patches = optionalPatchFiles(gameDir)
+        if (selected != null && patches.none { it.name == selected.name }) {
+            status.text = "L'archive sélectionnée n'est plus disponible."
+            return
+        }
+
+        val disabled = mutableListOf<String>()
+        val failed = mutableListOf<String>()
+        for (file in patches) {
+            if (selected != null && file.name == selected.name) continue
+            val backup = File(file.parentFile, file.name + ".fatevn-disabled")
+            if (backup.exists() || !file.renameTo(backup)) failed += file.name
+            else disabled += file.name
+        }
+
+        if (failed.isNotEmpty()) {
+            restoreDisabledPatchesIn(gameDir)
+            status.text = "Impossible de préparer le test."
+            details.text = "Archives non modifiées : " + failed.joinToString(", ")
+            return
+        }
+
+        details.text = buildString {
+            append("TEST DE COMPATIBILITÉ\n\n")
+            append("Archive testée : ")
+            append(selected?.let(::describePatch) ?: "aucun patch optionnel")
+            append("\n\nAutres patchs optionnels temporairement désactivés : ")
+            append(if (disabled.isEmpty()) "aucun" else disabled.joinToString(", "))
+            append("\n\nLes archives originales sont conservées. Utilise RESTAURER LES PATCHS pour tout remettre.")
+        }
+        status.text = "Test préparé · ouverture du moteur…"
+        openEngine()
+    }
+
+    /**
+     * HD profile: keep exactly one HD resolution active; leave audio/video/language
+     * patches alone so users can keep their preferred extras after diagnosis.
+     */
+    private fun applyRecommendedHdProfile() {
+        val path = detectedGamePath
+        if (path.isNullOrBlank()) {
+            status.text = "Sélectionne d'abord le dossier du jeu."
+            return
+        }
+        val gameDir = File(path)
+        if (!gameDir.isDirectory) return
+
+        val (_, restoreConflicts) = restoreDisabledPatchesIn(gameDir)
+        if (restoreConflicts.isNotEmpty()) {
+            status.text = "Restauration incomplète : conflit de fichiers."
+            details.text = restoreConflicts.joinToString("\n")
+            return
+        }
+
+        val hdPatches = optionalPatchFiles(gameDir).filter {
+            it.name.lowercase().startsWith("patch_hd")
+        }
+        if (hdPatches.isEmpty()) {
+            status.text = "Aucun patch HD reconnu dans ce dossier."
+            details.text = "Aucune archive HD optionnelle n'a été détectée."
+            return
+        }
+
+        val selected = hdPatches.firstOrNull { it.name.equals("patch_hd_1600.xp3", true) }
+            ?: hdPatches.firstOrNull { it.name.equals("patch_hd.xp3", true) }
+            ?: hdPatches.first()
+
+        val disabled = mutableListOf<String>()
+        val failed = mutableListOf<String>()
+        for (file in hdPatches) {
+            if (file.name == selected.name) continue
+            val backup = File(file.parentFile, file.name + ".fatevn-disabled")
+            if (backup.exists() || !file.renameTo(backup)) failed += file.name
+            else disabled += file.name
+        }
+
+        if (failed.isNotEmpty()) {
+            restoreDisabledPatchesIn(gameDir)
+            status.text = "Impossible d'appliquer le profil HD."
+            details.text = failed.joinToString(", ")
+            return
+        }
+
+        details.text = buildString {
+            append("PROFIL HD\n\nRésolution sélectionnée : ")
+            append(describePatch(selected))
+            append("\n\nAutres archives HD désactivées : ")
+            append(if (disabled.isEmpty()) "aucune" else disabled.joinToString(", "))
+            append("\n\nLes patchs d'ouverture, de musique et de langue restent inchangés.")
+            append("\nSi le jeu plante encore, utilise le diagnostic pour tester chaque archive séparément.")
+        }
+        status.text = "Profil HD appliqué · ouverture du moteur…"
+        openEngine()
     }
 
     /**
@@ -277,34 +469,19 @@ class MainActivity : ComponentActivity() {
         openEngine()
     }
 
+
     private fun restoreDisabledPatches() {
         val path = detectedGamePath
         if (path.isNullOrBlank()) {
-            status.text = "Sélectionne d’abord le dossier du jeu pour restaurer ses patchs."
+            status.text = "Sélectionne d'abord le dossier du jeu pour restaurer ses patchs."
             return
         }
-        val gameDir = File(path)
-        val disabled = gameDir.listFiles()?.filter {
-            it.isFile && it.name.endsWith(".xp3.fatevn-disabled", ignoreCase = true)
-        } ?: emptyList()
-        var restored = 0
-        val conflicts = mutableListOf<String>()
-        for (file in disabled) {
-            val originalName = file.name.removeSuffix(".fatevn-disabled")
-            val original = File(file.parentFile, originalName)
-            if (original.exists()) {
-                conflicts += originalName
-            } else if (file.renameTo(original)) {
-                restored++
-            } else {
-                conflicts += originalName
-            }
-        }
-        status.text = "Patchs restaurés : $restored"
-        details.text = if (conflicts.isEmpty()) {
-            "Tous les patchs désactivés par FateVN ont retrouvé leur nom d’origine."
+        val result = restoreDisabledPatchesIn(File(path))
+        status.text = "Patchs restaurés : ${result.first}"
+        details.text = if (result.second.isEmpty()) {
+            "Toutes les archives désactivées par FateVN ont retrouvé leur nom d'origine."
         } else {
-            "Conflits : ${conflicts.joinToString(", ")}. Les fichiers concernés n’ont pas été écrasés."
+            "Conflits : ${result.second.joinToString(", ")}. Aucun fichier n'a été écrasé."
         }
     }
 
@@ -382,6 +559,16 @@ class MainActivity : ComponentActivity() {
                 append("\n\nDossier du jeu reconnu : ${gameRoot.name}\nLe lanceur sera ouvert sur son dossier parent pour éviter les sous-dossiers bonus.")
             } else {
                 append("\n\nJe n'ai pas trouvé data.xp3 à la racine du dossier sélectionné ni dans ses sous-dossiers immédiats. Sélectionne le dossier exact de Realta Nua Ultimate.")
+            }
+
+            val hdCount = gamePath?.let { dir ->
+                File(dir).listFiles()?.count {
+                    it.isFile && it.name.lowercase().startsWith("patch_hd") &&
+                        it.name.lowercase().endsWith(".xp3")
+                } ?: 0
+            } ?: 0
+            if (hdCount > 1) {
+                append("\n\n⚠ Plusieurs patchs HD sont présents. Ultimate Edition recommande de n'en utiliser qu'un seul à la fois. Le profil HD de FateVN peut sélectionner une résolution unique.")
             }
             append("\n\nLa détection des fichiers ne garantit pas encore leur compatibilité avec le moteur.")
         }
