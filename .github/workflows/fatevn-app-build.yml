@@ -24,6 +24,12 @@ jobs:
         with:
           submodules: recursive
 
+      - name: Update KiriKiri core to latest upstream revision
+        run: |
+          git -C engine/krkrsdl3/cpp fetch --depth=1 origin c774f5e5a34a2aea1a6435bfd479f20109157fab
+          git -C engine/krkrsdl3/cpp checkout --detach c774f5e5a34a2aea1a6435bfd479f20109157fab
+          test "$(git -C engine/krkrsdl3/cpp rev-parse HEAD)" = "c774f5e5a34a2aea1a6435bfd479f20109157fab"
+
       - name: Set up JDK 17
         uses: actions/setup-java@v4
         with:
