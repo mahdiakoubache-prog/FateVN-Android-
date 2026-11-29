@@ -71,7 +71,10 @@ jobs:
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@41ad77ca97e46ee2e825e6b9a95d8169fcc44c # v4.4.2
 
-      - name: Build upstream community APKs (not FateVN)
+      - name: Apply FateVN launcher overlay
+        run: python3 scripts/apply-kirikiroid2-launcher.py engine
+
+      - name: Build FateVN launcher + Kirikiroid2 engine APKs
         working-directory: engine
         run: |
           chmod +x ./platforms/android/gradlew
@@ -90,10 +93,10 @@ jobs:
           python scripts/collect-third-party-licenses.py \
             --output dist/THIRD_PARTY_LICENSES.txt "${roots[@]}"
 
-      - name: Upload source-build validation artifacts
+      - name: Upload FateVN/Kirikiroid2 integration prototype
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
-          name: kirikiroid2-community-source-validation
+          name: fatevn-kirikiroid2-integration-prototype
           path: |
             engine/platforms/android/out/android/app/outputs/apk/debug/*.apk
             engine/COPYING
