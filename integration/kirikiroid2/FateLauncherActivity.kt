@@ -206,10 +206,16 @@ class FateLauncherActivity : ComponentActivity() {
                 return
             }
             is GameResolver.Result.Ok -> {
-                KR2Activity.setStartupPath(
-                    resolved.bootPath,
+                // The 2400px Realta Nua asset set expects Fate64.exe identity.
+                // Prefer it only when both files are actually present.
+                val hd2400 = File(gameDir, "patch_hd_2400.xp3")
+                val fate64 = File(gameDir, "Fate64.exe")
+                val executablePath = if (hd2400.isFile && fate64.isFile) {
+                    fate64.absolutePath
+                } else {
                     resolved.executablePath
-                )
+                }
+                KR2Activity.setStartupPath(resolved.bootPath, executablePath)
             }
         }
         startActivity(Intent(this, MainActivity::class.java).apply {
