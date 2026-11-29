@@ -70,6 +70,7 @@ jobs:
             "cmake;3.31.1" "ndk;$ANDROID_NDK_VERSION"
           ln -s "$ANDROID_SDK_ROOT/ndk/$ANDROID_NDK_VERSION" "$ANDROID_NDK"
           echo "ANDROID_HOME=$ANDROID_SDK_ROOT" >> "$GITHUB_ENV"
+          echo "$ANDROID_SDK_ROOT/cmake/3.31.1/bin" >> "$GITHUB_PATH"
 
       - name: Set up pinned vcpkg
         run: |
