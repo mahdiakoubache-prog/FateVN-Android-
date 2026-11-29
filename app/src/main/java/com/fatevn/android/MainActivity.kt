@@ -225,15 +225,14 @@ class MainActivity : ComponentActivity() {
 
 
     private fun isManagedOptionalPatch(file: File): Boolean {
-        // Also used to recognize the original name of a file that has already
-        // been renamed to .fatevn-disabled. Do not require it to exist on disk.
-        val name = file.name.lowercase()
-        return name.endsWith(".xp3") && (
-            name.startsWith("patch_hd") ||
-                name == "patch_op.xp3" ||
-                name == "patch_vita_ost.xp3" ||
-                name.startsWith("patch_lang_")
-            )
+        // Classify the original XP3 name even when FateVN has sidelined it.
+        val rawName = file.name.lowercase()
+        val name = rawName.removeSuffix(".fatevn-disabled")
+        if (!name.endsWith(".xp3")) return false
+        return name.startsWith("patch_hd") ||
+            name == "patch_op.xp3" ||
+            name == "patch_vita_ost.xp3" ||
+            name.startsWith("patch_lang_")
     }
 
     private fun optionalPatchFiles(gameDir: File): List<File> =
