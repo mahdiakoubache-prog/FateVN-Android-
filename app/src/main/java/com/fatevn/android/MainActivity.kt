@@ -12,6 +12,7 @@ import android.provider.DocumentsContract
 import java.io.File
 import java.io.FileInputStream
 import android.os.Bundle
+import android.os.Build
 import android.view.Gravity
 import android.view.View
 import android.widget.Button
@@ -161,6 +162,17 @@ class MainActivity : ComponentActivity() {
             setPadding(dp(12), dp(5), dp(12), dp(5))
             setOnClickListener { applyRecommendedHdProfile() }
         }
+
+        val exportReport = Button(this).apply {
+            text = "  EXPORTER LE RAPPORT DE COMPATIBILITÉ  "
+            isAllCaps = false
+            textSize = 13f
+            typeface = Typeface.DEFAULT_BOLD
+            setTextColor(ivory)
+            setBackground(rounded(Color.rgb(48, 61, 83), 10))
+            setPadding(dp(12), dp(5), dp(12), dp(5))
+            setOnClickListener { shareDiagnosticsReport() }
+        }
         val restorePatches = Button(this).apply {
             text = "  RESTAURER LES PATCHS  "
             isAllCaps = false
@@ -186,6 +198,8 @@ class MainActivity : ComponentActivity() {
         gameCard.addView(hdProfile)
         gameCard.addView(space(8))
         gameCard.addView(restorePatches)
+        gameCard.addView(space(8))
+        gameCard.addView(exportReport)
 
         val infoTitle = TextView(this).apply {
             text = "ÉTAT DU PROJET"
@@ -527,6 +541,57 @@ class MainActivity : ComponentActivity() {
         } else {
             "Conflits : ${result.second.joinToString(", ")}. Aucun fichier n'a été écrasé."
         }
+    }
+
+
+    private fun shareDiagnosticsReport() {
+        val path = detectedGamePath
+        if (path.isNullOrBlank()) {
+            status.text = "Sélectionne d'abord le dossier du jeu."
+            return
+        }
+        val gameDir = File(path)
+        val active = optionalPatchFiles(gameDir)
+        val disabled = gameDir.listFiles()?.filter {
+            it.isFile && it.name.endsWith(".xp3.fatevn-disabled", ignoreCase = true)
+        } ?: emptyList()
+        val logCandidates = listOf(
+            File(gameDir, "savedata/krkr.console.log"),
+            File(gameDir, "krkr.console.log")
+        )
+        val logFile = logCandidates.firstOrNull { it.isFile }
+        val logText = logFile?.let {
+            runCatching { it.readText(Charsets.UTF_8).takeLast(24000) }
+                .getOrDefault("Impossible de lire le journal KiriKiri.")
+        } ?: "Aucun journal trouvé. Lance le jeu au moins une fois avec cette version pour générer le journal."
+
+        val report = buildString {
+            append("FateVN — rapport de compatibilité\\n")
+            append("Android : ${Build.VERSION.RELEASE} (API ${Build.VERSION.SDK_INT})\\n")
+            append("Appareil : ${Build.MANUFACTURER} ${Build.MODEL}\\n")
+            append("Archives optionnelles actives :\\n")
+            if (active.isEmpty()) append("Aucune\\n")
+            active.forEach { append("• ${describePatch(it)}\\n") }
+            append("Archives mises de côté par FateVN :\\n")
+            if (disabled.isEmpty()) append("Aucune\\n")
+            disabled.forEach { append("• ${it.name} (${formatArchiveSize(it.length())})\\n") }
+            append("\\nJournal KiriKiri (fin du fichier) :\\n")
+            append(logText)
+        }
+
+        AlertDialog.Builder(this)
+            .setTitle("Rapport de compatibilité")
+            .setMessage("Le rapport contient les noms et tailles des archives, le modèle de l'appareil et les dernières lignes du journal KiriKiri. Vérifie son contenu avant de le partager.")
+            .setPositiveButton("Partager") { _, _ ->
+                val send = Intent(Intent.ACTION_SEND).apply {
+                    type = "text/plain"
+                    putExtra(Intent.EXTRA_SUBJECT, "FateVN — rapport de compatibilité")
+                    putExtra(Intent.EXTRA_TEXT, report)
+                }
+                startActivity(Intent.createChooser(send, "Partager le rapport"))
+            }
+            .setNegativeButton("Annuler", null)
+            .show()
     }
 
     private fun inspectFolder(uri: Uri) {
