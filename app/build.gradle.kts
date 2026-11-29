@@ -12,8 +12,8 @@ android {
         applicationId = "com.fatevn.android"
         minSdk = 26
         targetSdk = 35
-        versionCode = 2
-        versionName = "0.2.0-alpha"
+        versionCode = 3
+        versionName = "0.3.0-alpha"
 
         ndk {
             abiFilters += listOf("arm64-v8a")
@@ -21,7 +21,13 @@ android {
 
         externalNativeBuild {
             cmake {
-                arguments += listOf("-DANDROID_PLATFORM=android-28", "-DANDROID=true")
+                arguments += listOf(
+                    "-DANDROID_PLATFORM=android-28",
+                    "-DANDROID=true",
+                    "-DUSE_RENDER_GL=ON",
+                    "-DUSE_RENDER_VK=ON",
+                    "-DUSE_FFMPEG=ON"
+                )
             }
         }
     }
