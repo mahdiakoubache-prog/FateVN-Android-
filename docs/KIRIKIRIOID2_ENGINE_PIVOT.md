@@ -36,3 +36,26 @@ Upstream branch inspected: `master`
 ## Current status
 
 This is a migration branch and architecture decision. It does not yet contain a working Kirikiroid2 port or a tested FateVN APK.
+
+## Realta Nua Ultimate patch profile (target behavior)
+
+The first supported profile is intended to run the user's existing game folder directly. Patch archives remain on the device; proprietary game or patch data must never be copied into this repository or bundled into the APK.
+
+Automatic discovery targets these non-adult overlays when present:
+
+- Required game/Ultimate Edition archives: `patch.xp3`, `patch2.xp3`.
+- French localization: `patch_lang_french.xp3`, `patch_lang_french-retrans.xp3`, `patch_lang_fr.xp3`, or `patch_lang_fr-retrans.xp3`.
+- HD assets: choose exactly one profile, preferring `patch_hd_2400.xp3` (or `patch_hd_2400x1800.xp3`) when available; never stack multiple resolution variants.
+- Optional non-language, non-HD add-ons such as OST/opening packs may be recognized only after their compatibility and ordering are verified.
+
+No in-game patch-selection screen is intended. The resolver should inspect the game directory at launch, choose the best compatible set, mount it automatically, and log the source archive for representative duplicated resources. Missing optional overlays should not prevent the game from starting.
+
+### Required acceptance checks
+
+1. Launch the game with the user's existing folder without renaming or manually toggling archives.
+2. Confirm the French title/script resource is actually resolved from the French archive, not merely that the archive filename was detected.
+3. Confirm the selected HD image is resolved from the single 2400 profile.
+4. Verify the HD transition path handles 2400x1800 source assets against the game's logical canvas correctly; do not suppress dimension errors or stretch blindly.
+5. Confirm base game, saves, audio, and startup remain functional with the overlays active together.
+
+This profile is a target specification, not a claim that the Kirikiroid2 migration or on-device acceptance tests are complete.
