@@ -1266,6 +1266,8 @@ public class MainActivity extends AppCompatActivity {
             }
         }
         args.add(startupFile);
+        // Keep a persistent KiriKiri console log for patch compatibility diagnostics.
+        args.add("-forcelog=yes");
 
         // ② 如果游戏有自定义 args，直接用（跳过下方全局配置）
         if (gameConfig != null) {
