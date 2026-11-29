@@ -94,3 +94,40 @@ The first deliverable is not a bare Kirikiroid2 demo. The first playable FateVN 
 ### Status
 
 This investigation updates the migration plan only. No Kirikiroid2 native runtime has yet been integrated, no patch resolver has yet been connected to Kirikiroid2's VFS, and no patched on-device build has been validated.
+
+
+## Native-port source audit (2026-11-29)
+
+### Exact upstream files inspected
+
+- `project/android/jni/Application.mk`
+- `project/android/jni/Android.mk`
+- `project/android/jni/src/SDL_android_main.cpp`
+- `project/android/src/org/tvp/kirikiri2/KR2Activity.java`
+- `src/core/base/XP3Archive.cpp`
+
+### What the source confirms
+
+- The Android activity is a `Cocos2dxActivity`, not an SDL Activity. It owns the touch/keyboard bridge and calls native methods exported by `SDL_android_main.cpp`.
+- The native library target is named `libgame.so`; it links `kr2plugin`, `krkr2`, `krkr2_neon_opt`, and `cocos2dx_static`.
+- The Android.mk imports the core, ARM NEON, plugins and Cocos modules from the legacy source tree. This is a source-level port, not a reusable standalone AAR.
+- Application.mk explicitly requests `gnustl_static`, C++11 and Android API 10. The modern FateVN build uses NDK 28 and C++17. The old GNU STL runtime is not shipped by NDK 28, so changing only the Gradle module or copying the .mk files cannot produce a valid build.
+- Kirikiroid2's XP3 implementation is already in `src/core/base/XP3Archive.cpp`. It exposes extraction and content filter hooks; the Kotlin `Xp3Archive` class in FateVN must not become the game's competing archive loader.
+
+### Required port sequence
+
+1. Create a dedicated native build target for the Kirikiroid2 source tree; do not replace FateVN's current engine target in-place.
+2. Resolve the legacy runtime/toolchain issue deliberately (either a reproducible compatibility toolchain for a first isolated build, or a controlled source migration to libc++). Do not silently mix prebuilt binaries from unrelated projects.
+3. Port the Cocos Android host and JNI entry points behind a FateVN-owned Activity contract. Preserve touch, IME, lifecycle, orientation, immersive mode and SAF permission handling.
+4. Add a native patch bootstrap that runs before game startup. It must use Kirikiroid2's own archive/storage APIs and filters, not merely enumerate XP3 files in Kotlin.
+5. Build a patch plan from the actual directory contents: Ultimate Edition base archives first, then the French patch, exactly one compatible HD resolution, and optional audio/opening patches only when their required dependencies are present. Filename classification alone is not proof that an archive is compatible.
+6. Add native diagnostics that report the winning archive for a small set of known resources without exposing save data or dumping game content.
+7. Only after the native library and Activity build reproducibly should the launcher switch to this runtime.
+
+### Patch behavior is not yet implemented on this branch
+
+The FateVN patch mounting code currently lives in the krkrsdl3 override at `app/engine-overrides/cpp/script/TVPScript.cpp`. It is not callable from Kirikiroid2 as-is. No Kirikiroid2 patch bootstrap, native VFS bridge, or patched game launch has been committed yet. The existing Kotlin XP3 reader is an independent inspection utility and is not wired into either engine's game VFS.
+
+### Immediate next engineering checkpoint
+
+Produce a reproducible standalone Kirikiroid2 native build against a pinned upstream commit, with no proprietary game files. Record the exact NDK, compiler, STL, Android API, ABI and build result. If this cannot be made reproducible, stop and evaluate a minimal source-level migration rather than presenting an incompatible prebuilt library as the solution.
