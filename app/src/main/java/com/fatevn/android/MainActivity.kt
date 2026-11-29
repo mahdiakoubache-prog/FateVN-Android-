@@ -23,6 +23,7 @@ class MainActivity : ComponentActivity() {
     private lateinit var status: TextView
     private lateinit var details: TextView
     private var engineLibraryPath: String? = null
+    private var detectedGamePath: String? = null
 
     private val folderPicker = registerForActivityResult(
         ActivityResultContracts.OpenDocumentTree()
@@ -135,18 +136,27 @@ class MainActivity : ComponentActivity() {
             setTextColor(ivory)
             setBackground(rounded(Color.rgb(48, 61, 83), 10))
             setPadding(dp(12), dp(5), dp(12), dp(5))
-            setOnClickListener {
-                val libraryPath = engineLibraryPath
-                if (libraryPath.isNullOrBlank()) {
-                    status.text = "Sélectionne d’abord le dossier qui contient data.xp3."
-                } else {
-                    getSharedPreferences("krkrsdl", MODE_PRIVATE)
-                        .edit()
-                        .putString("gamedir", libraryPath)
-                        .apply()
-                    startActivity(Intent(this@MainActivity, org.tvp.krkrsdl3.MainActivity::class.java))
-                }
-            }
+            setOnClickListener { openEngine() }
+        }
+        val safeLaunch = Button(this).apply {
+            text = "  TESTER SANS PATCHS OPTIONNELS  "
+            isAllCaps = false
+            textSize = 13f
+            typeface = Typeface.DEFAULT_BOLD
+            setTextColor(ivory)
+            setBackground(rounded(Color.rgb(75, 66, 55), 10))
+            setPadding(dp(12), dp(5), dp(12), dp(5))
+            setOnClickListener { launchWithoutOptionalPatches() }
+        }
+        val restorePatches = Button(this).apply {
+            text = "  RESTAURER LES PATCHS  "
+            isAllCaps = false
+            textSize = 13f
+            typeface = Typeface.DEFAULT_BOLD
+            setTextColor(ivory)
+            setBackground(rounded(Color.rgb(48, 61, 83), 10))
+            setPadding(dp(12), dp(5), dp(12), dp(5))
+            setOnClickListener { restoreDisabledPatches() }
         }
         gameCard.addView(gameTag)
         gameCard.addView(gameTitle)
@@ -157,6 +167,10 @@ class MainActivity : ComponentActivity() {
         gameCard.addView(choose)
         gameCard.addView(space(8))
         gameCard.addView(launchEngine)
+        gameCard.addView(space(8))
+        gameCard.addView(safeLaunch)
+        gameCard.addView(space(8))
+        gameCard.addView(restorePatches)
 
         val infoTitle = TextView(this).apply {
             text = "ÉTAT DU PROJET"
@@ -196,6 +210,104 @@ class MainActivity : ComponentActivity() {
         setContentView(scroll)
     }
 
+    private fun openEngine() {
+        val libraryPath = engineLibraryPath
+        if (libraryPath.isNullOrBlank()) {
+            status.text = "Sélectionne d’abord le dossier qui contient data.xp3."
+            return
+        }
+        getSharedPreferences("krkrsdl", MODE_PRIVATE)
+            .edit()
+            .putString("gamedir", libraryPath)
+            .apply()
+        startActivity(Intent(this, org.tvp.krkrsdl3.MainActivity::class.java))
+    }
+
+    /**
+     * Essai réversible : met temporairement de côté les patchs facultatifs.
+     * Le patch.xp3 principal n'est jamais touché.
+     */
+    private fun launchWithoutOptionalPatches() {
+        val path = detectedGamePath
+        if (path.isNullOrBlank()) {
+            status.text = "Sélectionne d’abord le dossier qui contient data.xp3."
+            return
+        }
+        val gameDir = File(path)
+        if (!gameDir.isDirectory) {
+            status.text = "Le dossier du jeu n’est plus accessible."
+            return
+        }
+
+        val optional = gameDir.listFiles()?.filter { file ->
+            if (!file.isFile) return@filter false
+            val name = file.name.lowercase()
+            name.endsWith(".xp3") && (
+                name.startsWith("patch_hd") ||
+                name == "patch_op.xp3" ||
+                name == "patch_vita_ost.xp3" ||
+                name.startsWith("patch_lang_")
+            )
+        } ?: emptyList()
+
+        val disabled = mutableListOf<String>()
+        val failed = mutableListOf<String>()
+        for (file in optional) {
+            val backup = File(file.parentFile, file.name + ".fatevn-disabled")
+            if (backup.exists()) {
+                disabled += file.name
+            } else if (file.renameTo(backup)) {
+                disabled += file.name
+            } else {
+                failed += file.name
+            }
+        }
+
+        details.text = buildString {
+            append("TEST DE COMPATIBILITÉ\n\n")
+            append("Patchs facultatifs temporairement désactivés : ")
+            append(if (disabled.isEmpty()) "aucun" else disabled.joinToString(", "))
+            if (failed.isNotEmpty()) {
+                append("\nImpossible de désactiver : ${failed.joinToString(", ")}")
+            }
+            append("\n\nLe patch.xp3 principal et les archives de données n’ont pas été modifiés.")
+            append("\nPour remettre les fichiers à leur place, utilise RESTAURER LES PATCHS.")
+        }
+        status.text = "Test sans patchs facultatifs · lancement…"
+        openEngine()
+    }
+
+    private fun restoreDisabledPatches() {
+        val path = detectedGamePath
+        if (path.isNullOrBlank()) {
+            status.text = "Sélectionne d’abord le dossier du jeu pour restaurer ses patchs."
+            return
+        }
+        val gameDir = File(path)
+        val disabled = gameDir.listFiles()?.filter {
+            it.isFile && it.name.endsWith(".xp3.fatevn-disabled", ignoreCase = true)
+        } ?: emptyList()
+        var restored = 0
+        val conflicts = mutableListOf<String>()
+        for (file in disabled) {
+            val originalName = file.name.removeSuffix(".fatevn-disabled")
+            val original = File(file.parentFile, originalName)
+            if (original.exists()) {
+                conflicts += originalName
+            } else if (file.renameTo(original)) {
+                restored++
+            } else {
+                conflicts += originalName
+            }
+        }
+        status.text = "Patchs restaurés : $restored"
+        details.text = if (conflicts.isEmpty()) {
+            "Tous les patchs désactivés par FateVN ont retrouvé leur nom d’origine."
+        } else {
+            "Conflits : ${conflicts.joinToString(", ")}. Les fichiers concernés n’ont pas été écrasés."
+        }
+    }
+
     private fun inspectFolder(uri: Uri) {
         val root = DocumentFile.fromTreeUri(this, uri)
         if (root == null || !root.isDirectory) {
@@ -231,6 +343,7 @@ class MainActivity : ComponentActivity() {
         // on lui transmet le parent du jeu, pas un sous-dossier bonus.
         val gameRoot = findGameRoot(root, 0)
         val gamePath = gameRoot?.let { documentTreeToPath(it.uri) }
+        detectedGamePath = gamePath
         engineLibraryPath = if (!gamePath.isNullOrBlank()) File(gamePath).parent else null
 
         fun walk(directory: DocumentFile, depth: Int) {
