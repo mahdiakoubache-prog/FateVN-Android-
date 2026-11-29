@@ -1672,7 +1672,7 @@ public class MainActivity extends AppCompatActivity {
         text_startup.setText(startupFile.isEmpty() ? "data.xp3" : startupFile);
 
         // 初始化Moteur de rendu
-        String globalRender = m_gameargs != null ? m_gameargs.optString("render", "gl") : "software";
+        String globalRender = m_gameargs != null ? m_gameargs.optString("render", "gl") : "gl";
         String gameRender = gameConfig.optString("render", globalRender);
         detail_renderer_group.check("vulkan".equals(gameRender) ? R.id.detail_render_vulkan
                 : "gl".equals(gameRender) ? R.id.detail_render_gl : R.id.detail_render_software);
