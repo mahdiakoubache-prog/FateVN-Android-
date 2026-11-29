@@ -802,6 +802,16 @@ public class MainActivity extends AppCompatActivity {
     // ========== Activity生命周期 ==========
 
     @Override
+    protected void onResume() {
+        super.onResume();
+        // Après le retour des réglages Android, reconstruire la bibliothèque
+        // une fois l'accès complet aux fichiers accordé.
+        if (checkStoragePermission() && m_gamelist != null) {
+            updateGamelist();
+        }
+    }
+
+    @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         getWindow().setFlags(WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS,
