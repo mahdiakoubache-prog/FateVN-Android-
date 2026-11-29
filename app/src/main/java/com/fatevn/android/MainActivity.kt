@@ -193,12 +193,29 @@ class MainActivity : ComponentActivity() {
         setContentView(scroll)
     }
 
-    private fun openEngine() {
+    private fun openEngine(restoreManagedPatches: Boolean = true) {
         val libraryPath = engineLibraryPath
         if (libraryPath.isNullOrBlank()) {
             status.text = "Sélectionne d’abord le dossier qui contient data.xp3."
             return
         }
+
+        // Normal play always restores archives FateVN previously sidelined for
+        // diagnostics. This makes installed language/HD/add-on patches available
+        // to the native KiriKiri resolver without requiring a manual restore tap.
+        // Diagnostic launches explicitly pass false to preserve their isolation.
+        if (restoreManagedPatches) {
+            val (restored, conflicts) = restoreDisabledPatchesIn(File(libraryPath))
+            if (conflicts.isNotEmpty()) {
+                status.text = "Certains patchs n'ont pas pu être restaurés."
+                details.text = "Conflits : " + conflicts.joinToString(", ")
+                return
+            }
+            if (restored > 0) {
+                status.text = "$restored patch(s) restauré(s) automatiquement."
+            }
+        }
+
         getSharedPreferences("krkrsdl", MODE_PRIVATE)
             .edit()
             .putString("gamedir", libraryPath)
@@ -360,7 +377,7 @@ class MainActivity : ComponentActivity() {
             append("\n\nLes archives originales sont conservées. Utilise RESTAURER LES PATCHS pour tout remettre.")
         }
         status.text = "Test préparé · ouverture du moteur…"
-        openEngine()
+        openEngine(restoreManagedPatches = false)
     }
 
     /**
@@ -426,7 +443,7 @@ class MainActivity : ComponentActivity() {
             append("\nSi le jeu plante encore, utilise le diagnostic pour tester chaque archive séparément.")
         }
         status.text = "Profil HD appliqué · ouverture du moteur…"
-        openEngine()
+        openEngine(restoreManagedPatches = false)
     }
 
     private fun restoreDisabledPatches() {
