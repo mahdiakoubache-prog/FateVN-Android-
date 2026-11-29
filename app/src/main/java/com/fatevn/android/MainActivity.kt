@@ -140,7 +140,7 @@ class MainActivity : ComponentActivity() {
             setOnClickListener { openEngine() }
         }
         val safeLaunch = Button(this).apply {
-            "text = "  DIAGNOSTICER LES PATCHS  "
+            text = "  DIAGNOSTICER LES PATCHS  "
             isAllCaps = false
             textSize = 13f
             typeface = Typeface.DEFAULT_BOLD
