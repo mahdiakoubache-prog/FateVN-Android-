@@ -35,7 +35,7 @@ class Xp3Archive private constructor(
     data class Entry(
         val name: String,
         val size: Long,
-        val crc32: Long,
+        val adler32: Long,
         val segments: List<Segment>
     )
 
@@ -229,9 +229,9 @@ class Xp3Archive private constructor(
                 }
                 if (outputOffset != originalSize) throw IOException("Taille totale XP3 incohérente : $name")
                 val hashChunk = findChunk(bytes, fileStart, fileEnd, "adlr")
-                val crc = if (hashChunk != null && hashChunk.second - hashChunk.first >= 4)
+                val adler = if (hashChunk != null && hashChunk.second - hashChunk.first >= 4)
                     b.getInt(hashChunk.first).toLong() and 0xffffffffL else 0L
-                output[normalized] = Entry(name, originalSize, crc, segments)
+                output[normalized] = Entry(name, originalSize, adler, segments)
                 p = fileEnd
             }
         }
