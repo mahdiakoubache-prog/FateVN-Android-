@@ -10,6 +10,7 @@ import android.net.Uri
 import android.os.Environment
 import android.provider.DocumentsContract
 import java.io.File
+import java.io.FileInputStream
 import android.os.Bundle
 import android.view.Gravity
 import android.view.View
@@ -250,15 +251,36 @@ class MainActivity : ComponentActivity() {
     private fun optionalPatchFiles(gameDir: File): List<File> =
         gameDir.listFiles()?.filter(::isManagedOptionalPatch)?.sortedBy { it.name.lowercase() } ?: emptyList()
 
-    private fun describePatch(file: File): String = when (file.name.lowercase()) {
-        "patch_hd.xp3" -> "HD 1280 × 960 · ${file.name}"
-        "patch_hd_1600.xp3" -> "HD 1600 × 1200 · ${file.name}"
-        "patch_hd_1920.xp3" -> "HD 1920 × 1440 · ${file.name}"
-        "patch_hd_2400.xp3" -> "HD 2400 × 1800 · ${file.name}"
-        "patch_hd_3200.xp3" -> "HD 3200 × 2400 · ${file.name}"
-        "patch_op.xp3" -> "Vidéos d'ouverture · ${file.name}"
-        "patch_vita_ost.xp3" -> "OST alternatif · ${file.name}"
-        else -> "Langue / traduction · ${file.name}"
+    private fun hasXp3Header(file: File): Boolean = runCatching {
+        val expected = byteArrayOf(
+            0x58, 0x50, 0x33, 0x0D, 0x0A, 0x20, 0x0A, 0x1A, 0x8B.toByte(), 0x67, 0x01
+        )
+        val actual = ByteArray(expected.size)
+        FileInputStream(file).use { input ->
+            input.read(actual) == expected.size && actual.contentEquals(expected)
+        }
+    }.getOrDefault(false)
+
+    private fun formatArchiveSize(bytes: Long): String = when {
+        bytes >= 1024L * 1024L * 1024L -> "${bytes / (1024L * 1024L * 1024L)} Go"
+        bytes >= 1024L * 1024L -> "${bytes / (1024L * 1024L)} Mo"
+        bytes >= 1024L -> "${bytes / 1024L} Ko"
+        else -> "${bytes} octets"
+    }
+
+    private fun describePatch(file: File): String {
+        val kind = when (file.name.lowercase()) {
+            "patch_hd.xp3" -> "HD 1280 × 960"
+            "patch_hd_1600.xp3" -> "HD 1600 × 1200"
+            "patch_hd_1920.xp3" -> "HD 1920 × 1440"
+            "patch_hd_2400.xp3" -> "HD 2400 × 1800"
+            "patch_hd_3200.xp3" -> "HD 3200 × 2400"
+            "patch_op.xp3" -> "Vidéos d'ouverture"
+            "patch_vita_ost.xp3" -> "OST alternatif"
+            else -> "Langue / traduction"
+        }
+        val signature = if (hasXp3Header(file)) "signature XP3 OK" else "signature XP3 invalide"
+        return "$kind · ${formatArchiveSize(file.length())} · $signature · ${file.name}"
     }
 
     /**
@@ -293,6 +315,12 @@ class MainActivity : ComponentActivity() {
         val gameDir = File(path)
         if (!gameDir.isDirectory) {
             status.text = "Le dossier du jeu n'est plus accessible."
+            return
+        }
+        val (_, restoreConflicts) = restoreDisabledPatchesIn(gameDir)
+        if (restoreConflicts.isNotEmpty()) {
+            status.text = "Restauration incomplète : conflit de fichiers."
+            details.text = restoreConflicts.joinToString("\n")
             return
         }
         val patches = optionalPatchFiles(gameDir)
