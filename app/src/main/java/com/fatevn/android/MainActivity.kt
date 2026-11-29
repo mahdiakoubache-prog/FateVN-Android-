@@ -245,20 +245,20 @@ class MainActivity : ComponentActivity() {
             "Dossier analysé · data.xp3 introuvable"
         }
         details.text = buildString {
-            append("RÉSULTAT DE L'ANALYSE\\n\\n")
-            append("Fichiers liés à KiriKiri trouvés : ${unique.size}\\n\\n")
+            append("RÉSULTAT DE L'ANALYSE\n\n")
+            append("Fichiers liés à KiriKiri trouvés : ${unique.size}\n\n")
             if (unique.isEmpty()) {
                 append("Aucun fichier XP3, TJS ou KS trouvé dans ce dossier ou ses sous-dossiers.")
             } else {
-                append(unique.take(100).joinToString("\\n"))
-                if (unique.size > 100) append("\\n… et ${unique.size - 100} autres fichiers")
+                append(unique.take(100).joinToString("\n"))
+                if (unique.size > 100) append("\n… et ${unique.size - 100} autres fichiers")
             }
             if (gameRoot != null && engineLibraryPath != null) {
-                append("\\n\\nDossier du jeu reconnu : ${gameRoot.name}\\nLe lanceur sera ouvert sur son dossier parent pour éviter les sous-dossiers bonus.")
+                append("\n\nDossier du jeu reconnu : ${gameRoot.name}\nLe lanceur sera ouvert sur son dossier parent pour éviter les sous-dossiers bonus.")
             } else {
-                append("\\n\\nJe n'ai pas trouvé data.xp3 à la racine du dossier sélectionné ni dans ses sous-dossiers immédiats. Sélectionne le dossier exact de Realta Nua Ultimate.")
+                append("\n\nJe n'ai pas trouvé data.xp3 à la racine du dossier sélectionné ni dans ses sous-dossiers immédiats. Sélectionne le dossier exact de Realta Nua Ultimate.")
             }
-            append("\\n\\nLa détection des fichiers ne garantit pas encore leur compatibilité avec le moteur.")
+            append("\n\nLa détection des fichiers ne garantit pas encore leur compatibilité avec le moteur.")
         }
     }
 
