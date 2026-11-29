@@ -31,6 +31,10 @@ class ReaderTouchController(
     private val minSwipe = swipeDistanceDp * density
     private val minVelocity = swipeVelocityDp * density
     private var scaleInProgress = false
+    private var downX = 0f
+    private var downY = 0f
+    private var downTime = 0L
+    private var suppressTap = false
 
     private val scaleDetector = ScaleGestureDetector(
         view.context,
@@ -55,7 +59,7 @@ class ReaderTouchController(
         view.context,
         object : GestureDetector.SimpleOnGestureListener() {
             override fun onSingleTapUp(event: MotionEvent): Boolean {
-                if (scaleInProgress) return false
+                if (scaleInProgress || suppressTap) return false
                 when {
                     event.x < view.width * 0.28f -> actions.previous()
                     event.x > view.width * 0.72f -> actions.next()
@@ -68,20 +72,6 @@ class ReaderTouchController(
                 if (!scaleInProgress) actions.toggleQuickMenu()
             }
 
-            override fun onFling(
-                start: MotionEvent?,
-                end: MotionEvent?,
-                velocityX: Float,
-                velocityY: Float
-            ): Boolean {
-                if (scaleInProgress || start == null || end == null) return false
-                val dx = end.x - start.x
-                val dy = end.y - start.y
-                if (abs(dx) < minSwipe || abs(dx) < abs(dy) * 1.25f ||
-                    abs(velocityX) < minVelocity) return false
-                if (dx < 0) actions.next() else actions.previous()
-                return true
-            }
         }
     )
 
@@ -90,6 +80,26 @@ class ReaderTouchController(
     }
 
     override fun onTouch(view: View, event: MotionEvent): Boolean {
+        when (event.actionMasked) {
+            MotionEvent.ACTION_DOWN -> {
+                downX = event.x
+                downY = event.y
+                downTime = event.eventTime
+                suppressTap = false
+            }
+            MotionEvent.ACTION_UP -> {
+                val dx = event.x - downX
+                val dy = event.y - downY
+                val elapsedMs = (event.eventTime - downTime).coerceAtLeast(1L)
+                val velocityX = abs(dx) * 1000f / elapsedMs
+                if (!scaleInProgress && abs(dx) >= minSwipe &&
+                    abs(dx) >= abs(dy) * 1.25f && velocityX >= minVelocity) {
+                    suppressTap = true
+                    if (dx < 0) actions.next() else actions.previous()
+                }
+            }
+            MotionEvent.ACTION_CANCEL -> suppressTap = false
+        }
         scaleDetector.onTouchEvent(event)
         gestureDetector.onTouchEvent(event)
         // Preserve native SDL/KiriKiri touch handling.
