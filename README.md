@@ -1,38 +1,39 @@
 # FateVN Android
 
-An Android-first visual novel player prototype, initially targeting **Fate/stay night Realta Nua Ultimate**.
+FateVN is an Android-first visual novel launcher prototype, targeting **Fate/stay night Realta Nua Ultimate** on touch devices.
 
-## Current status
+## Current build
 
-This is an early Android Studio prototype. It is **not yet a working KiriKiri player** and no APK has been validated on a physical device.
+The current app is a French-language launcher prototype with:
+- A redesigned, landscape-first library screen.
+- Android Storage Access Framework folder selection with persisted access.
+- A bounded, read-only recursive scan for `data.xp3`, XP3 archives, TJS and KS scripts.
+- Automatic reporting of patch archive names and sizes.
+- No renaming, moving, extracting, deleting, or uploading of game files.
+- A GitHub Actions workflow that builds a debug APK and publishes it as a workflow artifact.
 
-### Implemented
-- Landscape orientation and immersive full-screen mode.
-- Android Storage Access Framework folder picker.
-- Persisted access to the selected game folder.
-- Basic recursive inventory of XP3/TJS/KS files.
+## Important: engine status
 
-### Engine integration research
-The selected engine candidate is [krkrsdl3](https://github.com/krkrsdl3/krkrsdl3), with its Android build project in [krkrsdl3_build](https://github.com/krkrsdl3/krkrsdl3_build). The build project contains an Android application module and CMake/NDK build configuration; it is not currently packaged as a drop-in Android library.
+**The KiriKiri runtime is not yet integrated into this app.** The previous Gradle configuration referenced an engine checkout that is not present in this repository. This has been removed from the standalone launcher build so that the launcher can be built and tested independently. The app deliberately does not pretend that the game can already be launched.
 
-See [ENGINE_INTEGRATION.md](docs/ENGINE_INTEGRATION.md) for the pinned upstream revision, required integration work, and known unknowns.
+The selected engine candidate remains [krkrsdl3](https://github.com/krkrsdl3/krkrsdl3), with Android build project [krkrsdl3_build](https://github.com/krkrsdl3/krkrsdl3_build). Integration still requires a pinned, reproducible upstream checkout, native dependency build, SDL Android bridge, activity/lifecycle integration, and device validation.
 
-### Not implemented or verified yet
-- KiriKiri runtime integrated into this app.
-- XP3/TJS execution from the selected folder.
-- Fate/Realta Nua Ultimate compatibility.
-- HD patch compatibility.
-- Opening/movie/audio playback validation.
-- A working APK or on-device performance test.
+See [ENGINE_INTEGRATION.md](docs/ENGINE_INTEGRATION.md).
+
+## Patch compatibility
+
+Detecting an XP3 filename is not proof that its contents are compatible. True patch support requires the engine's archive search order to be tested with two archives that contain the same resource, followed by Realta Nua Ultimate and HD patch validation. No game archives, proprietary assets, or patch contents belong in this repository.
 
 ## Build
 
-Open the project in Android Studio with Android Gradle Plugin 8.7.3 support and JDK 17. Allow Gradle sync, then build the `app` configuration. The engine itself is not part of this app build yet.
+A push to `main` or a manual `workflow_dispatch` starts **Android debug build**. The workflow installs JDK 17, Gradle 8.9 and the Android SDK, then runs:
 
-## Legal note
+```sh
+gradle --no-daemon :app:assembleDebug
+```
 
-Do not commit game archives, proprietary assets, executable game data, or copyrighted patch contents. Keep those files on your own device.
+The APK is uploaded as the `FateVN-debug` workflow artifact for 14 days. This workflow has been added but its first run has not yet been verified.
 
 ## Target device
 
-Initial test target: Samsung Galaxy S23 FE (Exynos 2200, arm64).
+Initial validation target: Samsung Galaxy S23 FE (Exynos 2200, arm64).
