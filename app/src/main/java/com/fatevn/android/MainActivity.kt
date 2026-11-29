@@ -336,8 +336,10 @@ class MainActivity : ComponentActivity() {
      */
     private fun restoreDisabledPatchesIn(gameDir: File): Pair<Int, List<String>> {
         val suffix = ".fatevn-disabled"
-        val disabled = gameDir.listFiles()?.filter {
-            it.isFile && it.name.endsWith(suffix, ignoreCase = true)
+        val disabled = gameDir.listFiles()?.filter { file ->
+            if (!file.isFile || !file.name.endsWith(suffix, ignoreCase = true)) return@filter false
+            val originalName = file.name.dropLast(suffix.length)
+            isManagedOptionalPatch(File(file.parentFile, originalName))
         } ?: emptyList()
         var restored = 0
         val conflicts = mutableListOf<String>()
@@ -612,8 +614,10 @@ class MainActivity : ComponentActivity() {
         }
         val gameDir = File(path)
         val active = optionalPatchFiles(gameDir)
-        val disabled = gameDir.listFiles()?.filter {
-            it.isFile && it.name.endsWith(".xp3.fatevn-disabled", ignoreCase = true)
+        val disabled = gameDir.listFiles()?.filter { file ->
+            if (!file.isFile || !file.name.endsWith(".xp3.fatevn-disabled", ignoreCase = true)) return@filter false
+            val originalName = file.name.removeSuffix(".fatevn-disabled")
+            isManagedOptionalPatch(File(file.parentFile, originalName))
         } ?: emptyList()
         val logCandidates = listOf(
             File(gameDir, "savedata/krkr.console.log"),
@@ -703,7 +707,8 @@ class MainActivity : ComponentActivity() {
                     } else {
                         val name = file.name ?: continue
                         val lower = name.lowercase()
-                        if (lower.endsWith(".xp3") || lower == "startup.tjs" || lower.endsWith(".ks")) {
+                        if ((lower.endsWith(".xp3") && lower != "patch_h.xp3") ||
+                            lower == "startup.tjs" || lower.endsWith(".ks")) {
                             matches += name
                         }
                     }
