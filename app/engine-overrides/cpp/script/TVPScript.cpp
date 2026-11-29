@@ -1243,6 +1243,12 @@ static void TVPMountFateVNPatchArchives()
         }
     }
 
+    // Report the actual winning resource path for the title script. This
+    // distinguishes "archive discovered" from "French overlay actually wins".
+    ttstr titleScriptSource = TVPGetPlacedPath(TJS_N("タイトル.ks"));
+    TVPAddLog(TJS_N("(info) FateVN XP3 resolver: title script source=") +
+              (titleScriptSource.IsEmpty() ? TJS_N("<not found>") : titleScriptSource));
+
     TVPAddLog(TJS_N("(info) FateVN XP3 resolver: HD2400=") +
               ttstr(hd2400Available ? TJS_N("available") : TJS_N("missing")) +
               TJS_N(", French=") +
