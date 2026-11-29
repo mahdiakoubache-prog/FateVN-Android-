@@ -121,7 +121,7 @@ class MainActivity : Activity() {
         val saved = getSharedPreferences("fatevn", MODE_PRIVATE).getString("tree_uri", null)
         if (saved != null) {
             val uri = runCatching { Uri.parse(saved) }.getOrNull()
-            if (uri != null && content.persistedUriPermissions.any { it.uri == uri && it.isReadPermission }) {
+            if (uri != null && contentResolver.persistedUriPermissions.any { it.uri == uri && it.isReadPermission }) {
                 selectedTree = uri
                 inspect(uri)
             }
