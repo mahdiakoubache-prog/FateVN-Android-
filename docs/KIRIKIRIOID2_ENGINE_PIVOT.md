@@ -162,3 +162,36 @@ A separate GitHub Actions workflow, `.github/workflows/kirikiroid2-community-smo
 4. Add the automatic XP3 patch resolver inside the engine's real archive/VFS path, then validate French-script and HD-image resource provenance on device.
 
 No playable FateVN build is claimed at this checkpoint.
+
+
+## FateVN launcher overlay implemented (2026-11-29)
+
+The branch now contains a first source-level integration overlay for the pinned community fork:
+
+- `integration/kirikiroid2/FateLauncherActivity.kt` adds a compact French FateVN library screen.
+- The game directory is selected through Android's document-tree picker and remembered in app preferences.
+- The launcher resolves a directory containing `startup.tjs` or `data.xp3`, then calls the fork's existing `KR2Activity.setStartupPath(path, null)` and launches the existing engine `MainActivity` as the task root.
+- If the user has not granted Android's all-files access required by the fork's current filesystem backend, the launcher opens the corresponding Android settings page before continuing.
+- `scripts/apply-kirikiroid2-launcher.py` applies the overlay to the pinned upstream checkout, moves the MAIN/LAUNCHER manifest filter from the engine activity to FateVN, and changes the package application ID to `com.fatevn.android`.
+- The Android workflow now applies this overlay before building and uploads the resulting integration APK and upstream compliance materials.
+
+This is the first real Android host integration step, not merely documentation. It is still a prototype until the CI build succeeds and it is tested on a physical Android device. It does not yet prove game boot on-device.
+
+## XP3 patch-loading finding
+
+The pinned fork exposes `TVPSetXP3ArchiveContentFilter` and `TVPSetXP3ArchiveExtractionFilter` in its native XP3 reader. The content filter is called when an entry stream is opened; its special return value requests a full in-memory read of that entry. It is **not** an archive mount/priority mechanism and cannot, by itself, overlay a French or HD patch.
+
+The archive registry currently registers the native XP3 archive creator, while `TVPMainScene::doStartup` delegates the game boot to `Application->StartApplication(path)`. The next patch task must therefore locate and extend the engine's actual storage search/auto-path mechanism (or add an explicit overlay VFS there). Do not pretend that recognizing `patch_lang_french.xp3` or setting the content filter mounts it.
+
+### Current acceptance status
+
+- [x] Pinned modern Kirikiroid2 source candidate selected.
+- [x] FateVN Android launcher overlay added to the repository.
+- [x] Native startup path wired to the fork's existing Android bridge.
+- [x] CI workflow updated to build the overlay over the pinned source.
+- [ ] CI build result verified.
+- [ ] First launch tested on Android device.
+- [ ] Native automatic patch archive discovery and precedence implemented.
+- [ ] French script resource and HD image resource provenance verified in-game.
+
+The launcher currently accepts a game directory and passes it to the existing engine. Automatic patch mounting remains explicitly incomplete.
