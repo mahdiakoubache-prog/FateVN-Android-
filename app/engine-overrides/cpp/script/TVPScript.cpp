@@ -1133,8 +1133,43 @@ static void TVPMountFateVNPatchArchives()
             englishAvailable = true;
     }
 
-    // Mount base resources and generic add-ons first. KiriKiri's auto-path
-    // table replaces duplicate resource mappings as later paths are added.
+    // Mount original resource archives first. These are the base layer.
+    static const char* const baseArchives[] = {
+        "bgimage.xp3", "bgm.xp3", "etc.xp3", "fgimage.xp3",
+        "image.xp3", "rule.xp3", "sound.xp3", "video.xp3", "voice.xp3"
+    };
+    for (const char* wanted : baseArchives)
+    {
+        for (const ttstr& filename : archives)
+        {
+            if (TVPFateVNLowerName(filename) == wanted)
+            {
+                TVPAddFateVNPatchArchive(filename);
+                break;
+            }
+        }
+    }
+
+    // Ultimate Edition's patch.xp3 is required. Do not assume that a game-side
+    // patch.tjs mounted it: register the canonical chain explicitly. AddAutoPath
+    // deduplicates an already registered path, and the post-startup pass below
+    // reapplies the intended overlay order.
+    static const char* const corePatchArchives[] = { "patch.xp3", "patch2.xp3" };
+    for (const char* wanted : corePatchArchives)
+    {
+        for (const ttstr& filename : archives)
+        {
+            if (TVPFateVNLowerName(filename) == wanted)
+            {
+                TVPAddFateVNPatchArchive(filename);
+                break;
+            }
+        }
+    }
+
+    // Mount all remaining non-HD/non-language archives as optional overlays.
+    // This includes patch_h.xp3, patch_op.xp3, patch_vita_ost.xp3 and unknown
+    // XP3 add-ons; KiriKiri remains responsible for reading their contents.
     for (const ttstr& filename : archives)
     {
         const std::string name = TVPFateVNLowerName(filename);
@@ -1142,7 +1177,17 @@ static void TVPMountFateVNPatchArchives()
             continue;
         if (name.rfind("patch_hd", 0) == 0 || name.rfind("patch_lang_", 0) == 0)
             continue;
-        TVPAddFateVNPatchArchive(filename);
+        bool isBase = false;
+        for (const char* base : baseArchives)
+        {
+            if (name == base)
+            {
+                isBase = true;
+                break;
+            }
+        }
+        if (!isBase)
+            TVPAddFateVNPatchArchive(filename);
     }
 
     // Mount exactly one HD profile, after other archives, so it wins collisions.
