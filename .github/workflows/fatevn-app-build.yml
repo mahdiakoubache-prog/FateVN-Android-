@@ -11,6 +11,10 @@ on:
       - "gradle.properties"
       - ".github/workflows/fatevn-app-build.yml"
 
+concurrency:
+  group: fatevn-android-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   android-app:
     runs-on: ubuntu-latest
