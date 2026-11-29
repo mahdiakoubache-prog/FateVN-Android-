@@ -1,3 +1,4 @@
 <resources>
-    <string name="app_version">FateVN 0.2.0-alpha</string>
+    <string name="app_name">FateVN</string>
+    <string name="app_version">FateVN 0.6.0-alpha</string>
 </resources>
