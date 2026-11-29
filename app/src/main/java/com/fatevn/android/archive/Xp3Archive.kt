@@ -54,74 +54,106 @@ class Xp3Archive private constructor(
     private class EntryInputStream(file: File, private val entry: Entry) : InputStream() {
         private val source = RandomAccessFile(file, "r")
         private var segmentIndex = 0
-        private var current: ByteArrayInputStream? = null
+        private var current: InputStream? = null
+        private var segmentRemaining = 0L
         private var delivered = 0L
         private var closed = false
+
+        /**
+         * XP3 stores each segment independently. Keep only a bounded view of the archive
+         * and inflate incrementally instead of allocating the complete compressed and
+         * uncompressed segment as two ByteArrays.
+         */
+        private class BoundedArchiveInputStream(
+            private val file: RandomAccessFile,
+            offset: Long,
+            private var remaining: Long
+        ) : InputStream() {
+            init { file.seek(offset) }
+
+            override fun read(): Int {
+                if (remaining <= 0) return -1
+                val value = file.read()
+                if (value < 0) throw EOFException("Archive XP3 tronquée pendant la lecture")
+                remaining--
+                return value
+            }
+
+            override fun read(buffer: ByteArray, offset: Int, length: Int): Int {
+                if (length == 0) return 0
+                if (remaining <= 0) return -1
+                val wanted = minOf(length.toLong(), remaining).toInt()
+                val count = file.read(buffer, offset, wanted)
+                if (count < 0) throw EOFException("Archive XP3 tronquée pendant la lecture")
+                remaining -= count
+                return count
+            }
+
+            override fun close() = Unit // The owning entry stream owns the RandomAccessFile.
+        }
 
         private fun nextSegment(): Boolean {
             current?.close()
             current = null
             if (segmentIndex >= entry.segments.size) return false
-            val s = entry.segments[segmentIndex++]
-            if (s.storedSize > Int.MAX_VALUE || s.uncompressedSize > Int.MAX_VALUE) {
-                throw IOException("Segment XP3 trop volumineux pour le lecteur actuel")
-            }
-            if (s.archiveOffset < 0 || s.storedSize < 0 ||
-                s.archiveOffset + s.storedSize > source.length()) {
+
+            val segment = entry.segments[segmentIndex++]
+            if (segment.archiveOffset < 0 || segment.storedSize < 0 ||
+                segment.uncompressedSize < 0 ||
+                segment.archiveOffset > source.length() ||
+                segment.storedSize > source.length() - segment.archiveOffset) {
                 throw IOException("Segment XP3 hors limites")
             }
-            val stored = ByteArray(s.storedSize.toInt())
-            source.seek(s.archiveOffset)
-            source.readFully(stored)
-            val decoded = if (s.compressed) {
-                InflaterInputStream(ByteArrayInputStream(stored)).use { input ->
-                    val output = ByteArrayOutputStream(s.uncompressedSize.toInt().coerceAtMost(1 shl 20))
-                    val buffer = ByteArray(32 * 1024)
-                    while (true) {
-                        val n = input.read(buffer)
-                        if (n < 0) break
-                        if (output.size().toLong() + n > s.uncompressedSize) {
-                            throw IOException("Segment XP3 décompressé au-delà de la taille annoncée")
-                        }
-                        output.write(buffer, 0, n)
-                    }
-                    output.toByteArray()
-                }
-            } else stored
-            if (decoded.size.toLong() != s.uncompressedSize) {
-                throw IOException("Taille de segment XP3 incohérente")
-            }
-            current = ByteArrayInputStream(decoded)
+
+            val bounded = BoundedArchiveInputStream(
+                source, segment.archiveOffset, segment.storedSize
+            )
+            current = if (segment.compressed) InflaterInputStream(bounded, java.util.zip.Inflater(), 32 * 1024)
+                      else bounded
+            segmentRemaining = segment.uncompressedSize
             return true
         }
 
         override fun read(): Int {
             val one = ByteArray(1)
-            val n = read(one, 0, 1)
-            return if (n < 0) -1 else one[0].toInt() and 0xff
+            val count = read(one, 0, 1)
+            return if (count < 0) -1 else one[0].toInt() and 0xff
         }
 
         override fun read(buffer: ByteArray, offset: Int, length: Int): Int {
             if (closed) throw IOException("Flux fermé")
+            if (offset < 0 || length < 0 || length > buffer.size - offset)
+                throw IndexOutOfBoundsException()
             if (length == 0) return 0
+
             while (true) {
-                val stream = current
-                if (stream != null) {
-                    val n = stream.read(buffer, offset, length)
-                    if (n >= 0) {
-                        delivered += n
-                        return n
-                    }
+                if (current == null && !nextSegment()) {
+                    if (delivered != entry.size) throw EOFException("Entrée XP3 incomplète : ${entry.name}")
+                    return -1
                 }
-                if (!nextSegment()) return -1
+
+                if (segmentRemaining == 0L) {
+                    // Ensure the decoder produced exactly the size declared in the index.
+                    if (current!!.read() != -1) throw IOException("Segment XP3 plus grand que prévu")
+                    current!!.close()
+                    current = null
+                    continue
+                }
+
+                val requested = minOf(length.toLong(), segmentRemaining).toInt()
+                val count = current!!.read(buffer, offset, requested)
+                if (count < 0) throw EOFException("Segment XP3 décompressé trop court : ${entry.name}")
+                if (count == 0) continue
+                segmentRemaining -= count
+                delivered += count
+                return count
             }
         }
 
         override fun close() {
             if (!closed) {
                 closed = true
-                current?.close()
-                source.close()
+                try { current?.close() } finally { source.close() }
             }
         }
     }
