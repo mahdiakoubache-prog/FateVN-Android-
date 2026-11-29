@@ -228,7 +228,16 @@
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
                 android:layout_marginLeft="12dp"
-                android:text="gl"
+                android:text="OpenGL"
+                android:textColor="@color/text_secondary"
+                android:textSize="12sp" />
+
+            <RadioButton
+                android:id="@+id/detail_render_vulkan"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginLeft="12dp"
+                android:text="Vulkan"
                 android:textColor="@color/text_secondary"
                 android:textSize="12sp" />
         </RadioGroup>
