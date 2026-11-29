@@ -257,7 +257,13 @@ class MainActivity : ComponentActivity() {
         )
         val actual = ByteArray(expected.size)
         FileInputStream(file).use { input ->
-            input.read(actual) == expected.size && actual.contentEquals(expected)
+            var offset = 0
+            while (offset < actual.size) {
+                val count = input.read(actual, offset, actual.size - offset)
+                if (count <= 0) return@use false
+                offset += count
+            }
+            actual.contentEquals(expected)
         }
     }.getOrDefault(false)
 
@@ -353,6 +359,11 @@ class MainActivity : ComponentActivity() {
             status.text = "L'archive sélectionnée n'est plus disponible."
             return
         }
+        if (selected != null && !hasXp3Header(selected)) {
+            status.text = "Archive XP3 invalide : test annulé."
+            details.text = "La signature XP3 attendue n'a pas été trouvée dans ${selected.name}. Vérifie que le fichier est complet et qu'il s'agit bien d'une archive XP3."
+            return
+        }
 
         val disabled = mutableListOf<String>()
         val failed = mutableListOf<String>()
@@ -414,6 +425,11 @@ class MainActivity : ComponentActivity() {
         val selected = hdPatches.firstOrNull { it.name.equals("patch_hd_1600.xp3", true) }
             ?: hdPatches.firstOrNull { it.name.equals("patch_hd.xp3", true) }
             ?: hdPatches.first()
+        if (!hasXp3Header(selected)) {
+            status.text = "Archive HD invalide : profil non appliqué."
+            details.text = "La signature XP3 attendue n'a pas été trouvée dans ${selected.name}."
+            return
+        }
 
         val disabled = mutableListOf<String>()
         val failed = mutableListOf<String>()
