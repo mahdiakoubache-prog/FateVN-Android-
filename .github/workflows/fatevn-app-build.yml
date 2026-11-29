@@ -69,6 +69,7 @@ jobs:
           cp app/engine-overrides/android/app/java/org/tvp/krkrsdl3/MainActivity.java engine/krkrsdl3/android/app/java/org/tvp/krkrsdl3/MainActivity.java
           cp app/engine-overrides/android/cpp/environ/android/KRKRActivity.java engine/krkrsdl3/cpp/environ/android/KRKRActivity.java
           cp app/engine-overrides/android/cpp/core/utils/TVPSettings.cpp engine/krkrsdl3/cpp/core/utils/TVPSettings.cpp
+          cp app/engine-overrides/cmake/cmake_core.txt engine/krkrsdl3/cmake/cmake_core.txt
 
       - name: Build FateVN with embedded KiriKiri engine
         run: gradle --no-daemon --max-workers=2 :app:assembleDebug -Pandroid.native.buildOutput=verbose
