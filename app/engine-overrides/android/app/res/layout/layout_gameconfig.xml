@@ -39,7 +39,7 @@
         android:layout_width="wrap_content"
         android:layout_height="wrap_content"
         android:layout_marginTop="6dp"
-        android:orientation="horizontal">
+        android:orientation="vertical">
 
         <RadioButton
             android:id="@+id/button_render_software"
@@ -54,8 +54,15 @@
             android:id="@+id/button_render_gl"
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginLeft="20dp"
-            android:text="Rendu matériel (gl)"
+            android:text="OpenGL ES (gl)"
+            android:textColor="@color/text_secondary"
+            android:textSize="13sp" />
+
+        <RadioButton
+            android:id="@+id/button_render_vulkan"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="Vulkan (expérimental)"
             android:textColor="@color/text_secondary"
             android:textSize="13sp" />
     </RadioGroup>
