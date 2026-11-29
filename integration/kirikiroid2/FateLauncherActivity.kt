@@ -61,6 +61,7 @@ class FateLauncherActivity : Activity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         applyImmersive()
+        showLibrary()
         val saved = getSharedPreferences(PREFS, MODE_PRIVATE)
             .getString(KEY_GAME_DIR, null)
         if (!saved.isNullOrBlank()) {
@@ -70,7 +71,6 @@ class FateLauncherActivity : Activity() {
                 return
             }
         }
-        showLibrary()
     }
 
     override fun onResume() {
