@@ -134,7 +134,7 @@ public class MainActivity extends AppCompatActivity {
          * 获取封面：优先自动检测（本地 cover.png）→ icon.png
          */
         public Bitmap getCustomCover() {
-            // 自动检测目录中的封面图片
+            // 自动检测Dossier中的封面图片
             if (!m_autoCoverChecked) {
                 m_autoCoverChecked = true;
                 m_autoCover = detectCoverFile();
@@ -145,7 +145,7 @@ public class MainActivity extends AppCompatActivity {
         }
 
         /**
-         * 在游戏目录下自动检测封面图片
+         * 在游戏Dossier下自动检测封面图片
          * 搜索常见封面文件名
          */
         private Bitmap detectCoverFile() {
@@ -494,7 +494,7 @@ public class MainActivity extends AppCompatActivity {
             time.setText("Dernière partie : " + sdf.format(new Date(entry.lastPlayed)));
             count.setText("Joué " + entry.playCount + " fois");
 
-            // 尝试从游戏目录加载封面
+            // 尝试从游戏Dossier加载封面
             Bitmap coverBmp = null;
             String gameDir = entry.gamePath;
             if (gameDir != null) {
@@ -503,7 +503,7 @@ public class MainActivity extends AppCompatActivity {
                     "封面.png", "封面.jpg",
                     "folder.png", "icon.png"
                 };
-                // 如果 gamePath 是文件路径，取其目录
+                // 如果 gamePath 是文件路径，取其Dossier
                 File gf = new File(gameDir);
                 File dir = gf.isDirectory() ? gf : gf.getParentFile();
                 if (dir != null) {
@@ -541,7 +541,7 @@ public class MainActivity extends AppCompatActivity {
                 if (m_db != null) {
                     m_db.deleteHistory(entry.id);
                     refreshHistory();
-                    Toast.makeText(MainActivity.this, "已Supprimer l’entrée", Toast.LENGTH_SHORT).show();
+                    Toast.makeText(MainActivity.this, "Entrée supprimée", Toast.LENGTH_SHORT).show();
                 }
             });
 
@@ -652,7 +652,7 @@ public class MainActivity extends AppCompatActivity {
                 if (m_db != null) {
                     m_db.deleteHistory(entry.id);
                     refreshHistory();
-                    Toast.makeText(MainActivity.this, "已Supprimer l’entrée", Toast.LENGTH_SHORT).show();
+                    Toast.makeText(MainActivity.this, "Entrée supprimée", Toast.LENGTH_SHORT).show();
                 }
                 return true;
             });
@@ -854,7 +854,7 @@ public class MainActivity extends AppCompatActivity {
             if (resultData != null && resultData.getData() != null && m_currentCoverGame != null) {
                 Uri coverUri = resultData.getData();
                 try {
-                    // 直接保存到游戏目录下的 cover.png，这样自动检测就能找到
+                    // 直接保存到游戏Dossier下的 cover.png，这样自动检测就能找到
                     String gamePath = m_currentCoverGame.m_path;
                     if (gamePath.charAt(gamePath.length() - 1) == '/') {
                         gamePath = gamePath.substring(0, gamePath.length() - 1);
@@ -871,7 +871,7 @@ public class MainActivity extends AppCompatActivity {
                                 try (java.io.FileOutputStream fos = new java.io.FileOutputStream(destFile)) {
                                     bitmap.compress(Bitmap.CompressFormat.PNG, 90, fos);
                                 }
-                                // 清除缓存，下次 getCustomCover 直接从目录检测
+                                // 清除缓存，下次 getCustomCover 直接从Dossier检测
                                 m_currentCoverGame.m_autoCoverChecked = false;
                                 m_currentCoverGame.m_autoCover = null;
                                 // 同时更新数据库记录（兼容旧逻辑）
@@ -886,7 +886,7 @@ public class MainActivity extends AppCompatActivity {
                     }
                 } catch (Exception e) {
                     Log.e("## krkrsdl", "Failed to save cover: " + e.getMessage());
-                    Toast.makeText(this, "Ajouter une jaquette失败", Toast.LENGTH_SHORT).show();
+                    Toast.makeText(this, "Impossible d’ajouter la jaquette", Toast.LENGTH_SHORT).show();
                 }
                 m_currentCoverGame = null;
             }
@@ -913,7 +913,7 @@ public class MainActivity extends AppCompatActivity {
     }
 
     /**
-     * 获取应用文件目录
+     * 获取应用文件Dossier
      */
     private String[] getAppDirectories() {
         java.util.List<String> dirs = new ArrayList<>();
@@ -1023,7 +1023,7 @@ public class MainActivity extends AppCompatActivity {
         }
     }
 
-    // ========== 游戏目录 ==========
+    // ========== 游戏Dossier ==========
 
     private void initUiGameDir() {
         ImageButton button_explore = findViewById(R.id.button_explore);
@@ -1196,7 +1196,7 @@ public class MainActivity extends AppCompatActivity {
             if (entry != null && m_db != null) {
                 m_db.deleteHistory(entry.id);
                 refreshHistory();
-                Toast.makeText(MainActivity.this, "已Supprimer l’entrée", Toast.LENGTH_SHORT).show();
+                Toast.makeText(MainActivity.this, "Entrée supprimée", Toast.LENGTH_SHORT).show();
                 return true;
             }
             return false;
@@ -1367,7 +1367,7 @@ public class MainActivity extends AppCompatActivity {
     private void startkrkrsdl(int mode, String gamepath, ArrayList<String> args, boolean usesaf) {
         if (mode == 7) {
             if (args.size() > 0) {
-                // 游戏目录 + "/" + 文件名
+                // 游戏Dossier + "/" + 文件名
                 args.set(0, gamepath + "/" + args.get(0));
             }
             MainActivity.this.startkrkrsdl(args, usesaf);
@@ -1377,8 +1377,8 @@ public class MainActivity extends AppCompatActivity {
         builder.setTitle("Erreur : dossier du jeu incomplet");
         StringBuilder message = new StringBuilder();
         message.append("Chemin : ").append(gamepath).append("\n\n");
-        if ((mode & 4) == 0) message.append("⚠ 目录不Lecture\n");
-        if ((mode & 2) == 0) message.append("⚠ 目录不Écriture\n");
+        if ((mode & 4) == 0) message.append("⚠ Dossier illisible\n");
+        if ((mode & 2) == 0) message.append("⚠ Dossier non inscriptible\n");
         if ((mode & 1) == 0) message.append("⚠ Fichier introuvable : " + args.get(0) + "\n\n");
         builder.setMessage(message);
         builder.setCancelable(true);
@@ -1393,15 +1393,15 @@ public class MainActivity extends AppCompatActivity {
     }
 
     /**
-     * 显示Fichier de démarrage选择器 — 列出游戏目录中的所有文件供选择
-     * 先尝试 gameinfo.m_path，如果目录不存在或为空，再尝试父目录
+     * 显示Fichier de démarrage选择器 — 列出游戏Dossier中的所有文件供选择
+     * 先尝试 gameinfo.m_path，如果Dossier不存在或为空，再尝试父Dossier
      */
     private void showStartupFilePicker(GameInfo gameinfo, final TextView targetText,
                                         final Runnable onSelected) {
         final List<String> fileNames = new ArrayList<>();
         final List<String> filePaths = new ArrayList<>();
 
-        // 尝试从目录收集文件
+        // 尝试从Dossier收集文件
         String[] dirsToTry = {
             gameinfo.m_path,
             gameinfo.getGameDir(),
@@ -1423,17 +1423,17 @@ public class MainActivity extends AppCompatActivity {
         }
 
         if (fileNames.isEmpty()) {
-            Toast.makeText(this, "目录 \"" + gameinfo.m_path + "\" 中没有找到文件", Toast.LENGTH_LONG).show();
+            Toast.makeText(this, "Dossier \"" + gameinfo.m_path + "\" ne contient aucun fichier", Toast.LENGTH_LONG).show();
             return;
         }
 
         String[] items = fileNames.toArray(new String[0]);
         AlertDialog.Builder builder = new AlertDialog.Builder(this);
-        builder.setTitle("选择Fichier de démarrage");
+        builder.setTitle("Choisir le fichier de démarrage");
         builder.setItems(items, (dialog, which) -> {
             // 只保存文件名，路径拼接由程序处理
             String selectedName = fileNames.get(which);
-            // 以 / 开头表示相对游戏目录的路径
+            // 以 / 开头表示相对游戏Dossier的路径
             targetText.setText(selectedName);
             if (onSelected != null) onSelected.run();
         });
@@ -1474,8 +1474,8 @@ public class MainActivity extends AppCompatActivity {
 
         if (tagSet.isEmpty()) return;
 
-        // 添加"全部"标签
-        final TextView allChip = makeTagChip("全部", m_activeFilterTag == null);
+        // 添加"Tous"标签
+        final TextView allChip = makeTagChip("Tous", m_activeFilterTag == null);
         allChip.setOnClickListener(v -> {
             m_activeFilterTag = null;
             applyTagFilter();
@@ -1804,7 +1804,7 @@ public class MainActivity extends AppCompatActivity {
                     startActivityForResult(intent, REQUEST_COVER_IMAGE);
                     break;
                 case 1:
-                    // 删除游戏目录下的 cover.png
+                    // 删除游戏Dossier下的 cover.png
                     String coverPath = gameinfo.m_path + "/cover.png";
                     File coverFile = new File(coverPath);
                     if (coverFile.exists()) coverFile.delete();
