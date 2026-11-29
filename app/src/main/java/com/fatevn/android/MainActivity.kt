@@ -245,6 +245,18 @@ class MainActivity : ComponentActivity() {
             status.text = "Sélectionne d’abord le dossier qui contient data.xp3."
             return
         }
+        val gamePath = detectedGamePath
+        if (!gamePath.isNullOrBlank()) {
+            val activeHd = optionalPatchFiles(File(gamePath)).filter {
+                it.name.lowercase().startsWith("patch_hd")
+            }
+            if (activeHd.size > 1) {
+                status.text = "Plusieurs patchs HD sont actifs."
+                details.text = "Pour éviter les conflits, active une seule résolution avec PROFIL HD OPTIMISÉ avant d'ouvrir le moteur.\\n\\n" +
+                    activeHd.joinToString("\\n") { describePatch(it) }
+                return
+            }
+        }
         getSharedPreferences("krkrsdl", MODE_PRIVATE)
             .edit()
             .putString("gamedir", libraryPath)
@@ -472,61 +484,6 @@ class MainActivity : ComponentActivity() {
         status.text = "Profil HD appliqué · ouverture du moteur…"
         openEngine()
     }
-
-    /**
-     * Essai réversible : met temporairement de côté les patchs facultatifs.
-     * Le patch.xp3 principal n'est jamais touché.
-     */
-    private fun launchWithoutOptionalPatches() {
-        val path = detectedGamePath
-        if (path.isNullOrBlank()) {
-            status.text = "Sélectionne d’abord le dossier qui contient data.xp3."
-            return
-        }
-        val gameDir = File(path)
-        if (!gameDir.isDirectory) {
-            status.text = "Le dossier du jeu n’est plus accessible."
-            return
-        }
-
-        val optional = gameDir.listFiles()?.filter { file ->
-            if (!file.isFile) return@filter false
-            val name = file.name.lowercase()
-            name.endsWith(".xp3") && (
-                name.startsWith("patch_hd") ||
-                name == "patch_op.xp3" ||
-                name == "patch_vita_ost.xp3" ||
-                name.startsWith("patch_lang_")
-            )
-        } ?: emptyList()
-
-        val disabled = mutableListOf<String>()
-        val failed = mutableListOf<String>()
-        for (file in optional) {
-            val backup = File(file.parentFile, file.name + ".fatevn-disabled")
-            if (backup.exists()) {
-                disabled += file.name
-            } else if (file.renameTo(backup)) {
-                disabled += file.name
-            } else {
-                failed += file.name
-            }
-        }
-
-        details.text = buildString {
-            append("TEST DE COMPATIBILITÉ\n\n")
-            append("Patchs facultatifs temporairement désactivés : ")
-            append(if (disabled.isEmpty()) "aucun" else disabled.joinToString(", "))
-            if (failed.isNotEmpty()) {
-                append("\nImpossible de désactiver : ${failed.joinToString(", ")}")
-            }
-            append("\n\nLe patch.xp3 principal et les archives de données n’ont pas été modifiés.")
-            append("\nPour remettre les fichiers à leur place, utilise RESTAURER LES PATCHS.")
-        }
-        status.text = "Test sans patchs facultatifs · lancement…"
-        openEngine()
-    }
-
 
     private fun restoreDisabledPatches() {
         val path = detectedGamePath
