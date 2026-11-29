@@ -1,7 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
 <string name="app_name">KiriKiriSDL3</string>
-<string name="app_version">FateVN 0.2.0-alpha</string>
 <string name="app_about">KiriKiri SDL3 — moteur de visual novels\n\nGuide d’utilisation :\n1. Gestion des jeux : touchez une carte pour afficher les détails, maintenez-la pour gérer la jaquette et configurez chaque jeu séparément.\n\n2. Gestes tactiles : un doigt = clic gauche ; deux doigts = clic droit ; trois doigts = ouvrir le menu.\n\n3. Historique : les jeux récemment lancés sont enregistrés automatiquement. Le nombre de parties et la date de dernière utilisation sont affichés.</string>
 <string name="tab_library">Bibliothèque</string><string name="tab_history">Historique</string><string name="tab_settings">Paramètres</string>
 <string name="add_game">Ajouter un jeu</string><string name="empty_library">Aucun jeu\nTouchez + pour ajouter un dossier de jeu</string><string name="empty_history">Aucun historique de jeu</string>
