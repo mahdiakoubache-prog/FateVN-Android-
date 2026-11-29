@@ -6,6 +6,8 @@ on:
     paths:
       - ".github/workflows/kirikiroid2-community-smoke.yml"
       - "docs/KIRIKIRIOID2_ENGINE_PIVOT.md"
+      - "integration/kirikiroid2/**"
+      - "scripts/apply-kirikiroid2-launcher.py"
 
 permissions:
   contents: read
