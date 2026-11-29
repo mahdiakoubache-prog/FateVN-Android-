@@ -10,6 +10,9 @@
 //---------------------------------------------------------------------------
 
 #include "tjsCommHead.h"
+
+#include <algorithm>
+#include <cctype>
 #include "TVPScript.h"
 
 #include "tjs.h"
