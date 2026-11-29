@@ -264,7 +264,7 @@ class MainActivity : ComponentActivity() {
             "patch_hd.xp3" -> "HD 1280 × 960"
             "patch_hd_1600.xp3" -> "HD 1600 × 1200"
             "patch_hd_1920.xp3" -> "HD 1920 × 1440"
-            "patch_hd_2400.xp3" -> "HD 2400 × 1800"
+            "patch_hd_2400.xp3" -> "HD 2400 × 1800 · recommandé"
             "patch_hd_3200.xp3" -> "HD 3200 × 2400"
             "patch_op.xp3" -> "Vidéos d'ouverture"
             "patch_vita_ost.xp3" -> "OST alternatif"
@@ -409,7 +409,8 @@ class MainActivity : ComponentActivity() {
             return
         }
 
-        val selected = hdPatches.firstOrNull { it.name.equals("patch_hd_1600.xp3", true) }
+        val selected = hdPatches.firstOrNull { it.name.equals("patch_hd_2400.xp3", true) }
+            ?: hdPatches.firstOrNull { it.name.equals("patch_hd_2400x1800.xp3", true) }
             ?: hdPatches.firstOrNull { it.name.equals("patch_hd.xp3", true) }
             ?: hdPatches.first()
         if (!hasXp3Header(selected)) {
