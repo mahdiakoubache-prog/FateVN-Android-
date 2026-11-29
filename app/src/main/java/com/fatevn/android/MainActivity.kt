@@ -213,6 +213,8 @@ class MainActivity : ComponentActivity() {
         fun findGameRoot(directory: DocumentFile, depth: Int): DocumentFile? {
             if (depth > 8 || visited >= maxVisited) return null
             val children = directory.listFiles()
+            if (children.size > maxVisited - visited) return null
+            visited += children.size
             if (children.any {
                     it.isFile && it.name?.equals("data.xp3", ignoreCase = true) == true
                 }) return directory
