@@ -198,9 +198,11 @@ class FateLauncherActivity : ComponentActivity() {
     }
 
     private fun launchGame(gameDir: File) {
-        // Reuse the fork's own resolver so folder, data.xp3 and executable
-        // pairing follow exactly the same boot rules as its public launch API.
-        when (val resolved = GameResolver.resolve(gameDir.absolutePath, null)) {
+        // Realta Nua is an XP3-based build: prefer its main data archive
+        // when present, while retaining the fork's standard folder fallback.
+        val dataArchive = File(gameDir, "data.xp3")
+        val explicitStartup = dataArchive.takeIf { it.isFile }?.absolutePath
+        when (val resolved = GameResolver.resolve(gameDir.absolutePath, explicitStartup)) {
             is GameResolver.Result.Error -> {
                 status.text = "Impossible de lancer ce dossier : ${resolved.message}"
                 return
