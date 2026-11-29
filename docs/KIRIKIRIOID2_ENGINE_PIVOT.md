@@ -59,3 +59,38 @@ No in-game patch-selection screen is intended. The resolver should inspect the g
 5. Confirm base game, saves, audio, and startup remain functional with the overlays active together.
 
 This profile is a target specification, not a claim that the Kirikiroid2 migration or on-device acceptance tests are complete.
+
+
+## Android integration investigation (2026-11-29)
+
+### Pinned upstream baseline
+
+- Repository: https://github.com/zeas2/Kirikiroid2
+- Branch inspected: `master`
+- Commit inspected: `d1c2b1259423542c893e0b65eaeb46c848848f2b` (2024-06-05)
+- Android entry point: `project/android/src/org/tvp/kirikiri2/KR2Activity.java`
+- Native entry point: `project/android/jni/src/SDL_android_main.cpp`
+- Native build: `project/android/jni/Android.mk` and `Application.mk`
+
+### Confirmed integration blockers
+
+The upstream Android project is not a drop-in Gradle module:
+
+- It uses legacy `ndk-build` Android.mk modules and imports its core, ARM NEON, plugins and Cocos modules.
+- Its Application.mk selects `gnustl_static`, which is not available in current Android NDK releases.
+- Its Java host imports the old Android Support Library and Cocos2d-x classes; these are not interchangeable with FateVN's current AndroidX/SDL3 host.
+- The current FateVN app builds the krkrsdl3 CMake target and does not yet compile or load Kirikiroid2's `libgame.so`.
+
+Therefore the current branch is **not yet a Kirikiroid2 runtime**, and the existing Kotlin XP3 prototype is not a substitute for that runtime.
+
+### Modern Android reference investigated
+
+The public repository https://github.com/SIRENA-Core/Tyranor-Next contains a modern Android host layer for Kirikiroid2 1.3.9, including a `Kirikiroid139` Activity wrapper and an ARM64 native-plugin manifest listing `libSDL2.so`, `libffmpeg.so`, `libgame.so`, and `libgame134.so`. This is useful evidence for a modern host/packaging design, but its prebuilt libraries are not copied into FateVN: their exact source provenance, redistribution rights, and corresponding bridge ABI must be audited first.
+
+### Direct-patch acceptance remains mandatory
+
+The first deliverable is not a bare Kirikiroid2 demo. The first playable FateVN build must discover and mount the user's existing Realta Nua Ultimate patch set automatically. The resolver must not merely report filenames: it must prove resource provenance for at least one French script/text resource and one HD image. Multiple HD resolution archives must never be stacked. No game or patch data is to be committed to this repository.
+
+### Status
+
+This investigation updates the migration plan only. No Kirikiroid2 native runtime has yet been integrated, no patch resolver has yet been connected to Kirikiroid2's VFS, and no patched on-device build has been validated.
