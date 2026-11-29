@@ -643,6 +643,13 @@ class MainActivity : ComponentActivity() {
             val gameRoot = findGameRoot(root, 0)
             val gamePath = gameRoot?.let { documentTreeToPath(it.uri) }
 
+            // Restore FateVN-managed archives as soon as the game folder is
+            // identified, before producing the inventory shown to the user.
+            val restoration = gamePath?.let { path ->
+                val dir = File(path)
+                if (dir.isDirectory) restoreDisabledPatchesIn(dir) else 0 to emptyList()
+            } ?: (0 to emptyList())
+
             fun walk(directory: DocumentFile, depth: Int) {
                 if (depth > 12 || visited >= maxVisited) return
                 val children = runCatching { directory.listFiles() }.getOrDefault(emptyArray())
@@ -654,6 +661,7 @@ class MainActivity : ComponentActivity() {
                         val name = file.name ?: continue
                         val lower = name.lowercase()
                         if (lower.endsWith(".xp3") ||
+                            lower.endsWith(".xp3.fatevn-disabled") ||
                             lower == "startup.tjs" || lower.endsWith(".ks")) {
                             matches += name
                         }
@@ -671,7 +679,10 @@ class MainActivity : ComponentActivity() {
             }
             val resultDetails = buildString {
                 append("RÉSULTAT DE L'ANALYSE\n\n")
-                append("Fichiers liés à KiriKiri trouvés : ${unique.size}\n\n")
+                append("Fichiers liés à KiriKiri trouvés : ${unique.size}\n")
+                if (restoration.first > 0) append("Archives FateVN restaurées : ${restoration.first}\n")
+                if (restoration.second.isNotEmpty()) append("Archives non restaurées (conflit) : ${restoration.second.joinToString(", ")}\n")
+                append("\n")
                 if (unique.isEmpty()) {
                     append("Aucun fichier XP3, TJS ou KS trouvé dans ce dossier ou ses sous-dossiers.")
                 } else {
