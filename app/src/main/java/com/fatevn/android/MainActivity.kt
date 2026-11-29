@@ -208,16 +208,26 @@ class MainActivity : ComponentActivity() {
         var visited = 0
         val maxVisited = 20_000
 
-        fun containsGameArchive(directory: DocumentFile): Boolean =
-            directory.listFiles().any { it.isFile && it.name?.equals("data.xp3", ignoreCase = true) == true }
+        // Recherche data.xp3 dans une arborescence raisonnable :
+        // certaines installations ajoutent un ou plusieurs dossiers intermédiaires.
+        fun findGameRoot(directory: DocumentFile, depth: Int): DocumentFile? {
+            if (depth > 8 || visited >= maxVisited) return null
+            val children = directory.listFiles()
+            if (children.any {
+                    it.isFile && it.name?.equals("data.xp3", ignoreCase = true) == true
+                }) return directory
+            for (child in children) {
+                if (child.isDirectory) {
+                    val found = findGameRoot(child, depth + 1)
+                    if (found != null) return found
+                }
+            }
+            return null
+        }
 
         // Le lanceur affiche les sous-dossiers du répertoire choisi :
         // on lui transmet le parent du jeu, pas un sous-dossier bonus.
-        val gameRoot = if (containsGameArchive(root)) {
-            root
-        } else {
-            root.listFiles().firstOrNull { it.isDirectory && containsGameArchive(it) }
-        }
+        val gameRoot = findGameRoot(root, 0)
         val gamePath = gameRoot?.let { documentTreeToPath(it.uri) }
         engineLibraryPath = if (!gamePath.isNullOrBlank()) File(gamePath).parent else null
 
