@@ -1285,9 +1285,9 @@ public class MainActivity extends AppCompatActivity {
             // Moteur de rendu（优先取单人配置，否则全局）
             String render;
             if (gameConfig != null && gameConfig.has("render")) {
-                render = gameConfig.optString("render", "software");
+                render = gameConfig.optString("render", "gl");
             } else {
-                render = m_gameargs.optString("render", "software");
+                render = m_gameargs.optString("render", "gl");
             }
             args.add("-render=" + render);
 
@@ -1672,7 +1672,7 @@ public class MainActivity extends AppCompatActivity {
         text_startup.setText(startupFile.isEmpty() ? "data.xp3" : startupFile);
 
         // 初始化Moteur de rendu
-        String globalRender = m_gameargs != null ? m_gameargs.optString("render", "software") : "software";
+        String globalRender = m_gameargs != null ? m_gameargs.optString("render", "gl") : "software";
         String gameRender = gameConfig.optString("render", globalRender);
         detail_renderer_group.check("vulkan".equals(gameRender) ? R.id.detail_render_vulkan
                 : "gl".equals(gameRender) ? R.id.detail_render_gl : R.id.detail_render_software);
@@ -1857,7 +1857,7 @@ public class MainActivity extends AppCompatActivity {
                 else m_gameargs = new JSONObject(jsonstr);
 
                 // Moteur de rendu
-                String render = m_gameargs.optString("render", "software");
+                String render = m_gameargs.optString("render", "gl");
                 if ("vulkan".equals(render)) {
                     group_renderer.check(R.id.button_render_vulkan);
                 } else if ("gl".equals(render)) {
