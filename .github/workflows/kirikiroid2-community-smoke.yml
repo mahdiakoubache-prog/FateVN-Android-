@@ -41,6 +41,46 @@ jobs:
           lfs: true
           path: engine
 
+      - name: Verify and omit unused Boost.Locale Android dependency
+        run: |
+          python3 - <<'PY'
+          import json
+          from pathlib import Path
+
+          root = Path("engine")
+          source_roots = [root / "cpp"]
+          hits = []
+          for source_root in source_roots:
+              for path in source_root.rglob("*"):
+                  if path.suffix not in {".h", ".hpp", ".c", ".cc", ".cpp", ".cxx"}:
+                      continue
+                  try:
+                      content = path.read_text(encoding="utf-8", errors="ignore")
+                  except OSError:
+                      continue
+                  if "boost/locale" in content or "boost::locale" in content:
+                      hits.append(str(path.relative_to(root)))
+          if hits:
+              raise SystemExit(
+                  "Boost.Locale is used by source files; do not omit it: " + ", ".join(hits)
+              )
+
+          manifest_path = root / "vcpkg.json"
+          manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+          before = len(manifest["dependencies"])
+          manifest["dependencies"] = [
+              dependency for dependency in manifest["dependencies"]
+              if (dependency if isinstance(dependency, str) else dependency.get("name"))
+              != "boost-locale"
+          ]
+          if len(manifest["dependencies"]) == before:
+              raise SystemExit("Expected direct boost-locale dependency was not found")
+          manifest_path.write_text(
+              json.dumps(manifest, indent=2) + "\\n", encoding="utf-8"
+          )
+          print("Boost.Locale has no source references; omitted from Android CI dependency set.")
+          PY
+
       - name: Install system dependencies
         run: |
           sudo apt-get update
